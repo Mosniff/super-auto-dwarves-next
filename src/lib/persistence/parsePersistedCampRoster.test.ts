@@ -301,4 +301,40 @@ describe("parsePersistedCampRoster", () => {
 
     expect(rosters.map(doesParseThrow)).toEqual([false, false]);
   });
+
+  it("(s) accepts skills of known ids with non-negative integer values, and no skills", () => {
+    const baseCharacter = buildFixtureCharacter("character-a", "Dwarf A");
+
+    const rosters: unknown[] = [
+      buildRosterWithFirstSlot({ ...baseCharacter, skills: { mining: 2 } }),
+      buildRosterWithFirstSlot({
+        ...baseCharacter,
+        skills: { mining: 0, diplomacy: 3 },
+      }),
+      buildRosterWithFirstSlot({ ...baseCharacter, skills: {} }),
+      buildRosterWithFirstSlot(baseCharacter),
+    ];
+
+    expect(rosters.map(doesParseThrow)).toEqual([false, false, false, false]);
+  });
+
+  it("(t) throws when skills is not an object, or has an unknown id or an invalid value", () => {
+    const baseCharacter = buildFixtureCharacter("character-a", "Dwarf A");
+
+    const variants: unknown[] = [
+      { ...baseCharacter, skills: null },
+      { ...baseCharacter, skills: [] },
+      { ...baseCharacter, skills: "mining" },
+      { ...baseCharacter, skills: { lore: 1 } },
+      { ...baseCharacter, skills: { Mining: 1 } },
+      { ...baseCharacter, skills: { mining: -1 } },
+      { ...baseCharacter, skills: { mining: 1.5 } },
+      { ...baseCharacter, skills: { mining: "1" } },
+      { ...baseCharacter, skills: { mining: null } },
+    ];
+
+    expect(variants.map(buildRosterWithFirstSlot).map(doesParseThrow)).toEqual(
+      [true, true, true, true, true, true, true, true, true],
+    );
+  });
 });

@@ -3,6 +3,7 @@ import { isCharacterClassId } from "./characterClasses";
 import { isCharacterTier } from "./characterTiers";
 import { isCharacterFactionId } from "./characterFactions";
 import { CHARACTER_ABILITY_IDS } from "./characterAbilities";
+import { isCharacterSkillId } from "./characterSkills";
 import {
   CHARACTER_TEMPLATES,
   findCharacterTemplate,
@@ -206,5 +207,23 @@ describe("characterTemplates", () => {
       armour: 0,
       abilityId: "yip-strike",
     });
+  });
+
+  // A guard over hand-written data, like P4-P9: a template's skills, when
+  // it has any, are known ids with positive integer values (a 0 entry
+  // would mean nothing, so leave the skill out instead).
+  it("P17: every template's skills are known ids with positive integer values", () => {
+    expect(
+      Object.values(CHARACTER_TEMPLATES)
+        .filter((characterTemplate) =>
+          Object.entries(characterTemplate.skills ?? {}).some(
+            ([skillId, skillValue]) =>
+              !isCharacterSkillId(skillId) ||
+              !Number.isInteger(skillValue) ||
+              (skillValue ?? 0) <= 0,
+          ),
+        )
+        .map((characterTemplate) => characterTemplate.characterTemplateId),
+    ).toEqual([]);
   });
 });

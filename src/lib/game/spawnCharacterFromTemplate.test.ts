@@ -57,4 +57,29 @@ describe("spawnCharacterFromTemplate", () => {
         .characterFactionId,
     ).toBe("kobold");
   });
+
+  it("S4: the spawned character copies the template's skills, as a copy", () => {
+    const minerTemplate = buildTestCharacterTemplate({
+      skills: { mining: 2 },
+    });
+
+    const spawnedCharacter = spawnCharacterFromTemplate(
+      minerTemplate,
+      "new-character-3",
+    );
+
+    expect({
+      skills: spawnedCharacter.skills,
+      sharesTemplateObject: spawnedCharacter.skills === minerTemplate.skills,
+    }).toEqual({ skills: { mining: 2 }, sharesTemplateObject: false });
+  });
+
+  it("S5: a template without skills spawns a character without a skills field", () => {
+    const spawnedCharacter = spawnCharacterFromTemplate(
+      fixtureTemplate,
+      "new-character-4",
+    );
+
+    expect("skills" in spawnedCharacter).toBe(false);
+  });
 });

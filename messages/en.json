@@ -76,6 +76,10 @@
     "smith": "Smith",
     "miner": "Miner"
   },
+  "characterSkill": {
+    "mining": "Mining",
+    "diplomacy": "Diplomacy"
+  },
   "characterName": {
     "borin": "Borin",
     "ogden": "Ogden",

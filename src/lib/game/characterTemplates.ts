@@ -5,6 +5,7 @@ import {
 } from "./characterFactions";
 import type { CharacterTier } from "./characterTiers";
 import type { CharacterAbilityId } from "./characterAbilities";
+import type { CharacterSkills } from "./characterSkills";
 
 export interface CharacterTemplate {
   readonly characterTemplateId: string;
@@ -16,6 +17,8 @@ export interface CharacterTemplate {
   readonly maxHp: number;
   readonly armour: number;
   readonly abilityId: CharacterAbilityId;
+  // base skills (Phase 17); optional, missing means none
+  readonly skills?: Readonly<CharacterSkills>;
 }
 
 // Ids are lowercase kebab-case. An id used in a save must never be renamed

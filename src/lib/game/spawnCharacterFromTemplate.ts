@@ -19,5 +19,10 @@ export function spawnCharacterFromTemplate(
     armour: characterTemplate.armour,
     // a fresh character has no experience
     experience: 0,
+    // skills (Phase 17) are copied only when the template has some: a
+    // missing field means no skills. A copy, never the template's object.
+    ...(characterTemplate.skills === undefined
+      ? {}
+      : { skills: { ...characterTemplate.skills } }),
   };
 }

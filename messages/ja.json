@@ -76,6 +76,10 @@
     "smith": "鍛冶屋",
     "miner": "鉱夫"
   },
+  "characterSkill": {
+    "mining": "採掘",
+    "diplomacy": "外交"
+  },
   "characterName": {
     "borin": "ボリン",
     "ogden": "オグデン",

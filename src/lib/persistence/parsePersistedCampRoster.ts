@@ -1,6 +1,7 @@
 import { isCharacterClassId } from "@/lib/game/characterClasses";
 import { isCharacterExperience } from "@/lib/game/characterExperience";
 import { isCharacterFactionId } from "@/lib/game/characterFactions";
+import { isCharacterSkillId } from "@/lib/game/characterSkills";
 import { isCharacterTier } from "@/lib/game/characterTiers";
 import type { Character } from "@/lib/game/character";
 import { CAMP_ROSTER_SLOT_COUNT, type CampRoster } from "@/lib/game/campRoster";
@@ -17,6 +18,27 @@ function hasValidCharacterClassIds(characterClassIds: unknown): boolean {
   );
 }
 
+// Skills (Phase 17) are optional: a missing field means no skills. When
+// present they must be a plain object mapping known skill ids to
+// non-negative integers.
+function hasValidCharacterSkills(skills: unknown): boolean {
+  if (skills === undefined) {
+    return true;
+  }
+
+  if (typeof skills !== "object" || skills === null || Array.isArray(skills)) {
+    return false;
+  }
+
+  return Object.entries(skills).every(
+    ([skillId, skillValue]) =>
+      isCharacterSkillId(skillId) &&
+      typeof skillValue === "number" &&
+      Number.isInteger(skillValue) &&
+      skillValue >= 0,
+  );
+}
+
 // The only validator for a persisted character (the old battle-roster
 // parser was removed in Phase 8). Template existence is deliberately not
 // checked here — owned characters are self-contained and may diverge from
@@ -24,7 +46,8 @@ function hasValidCharacterClassIds(characterClassIds: unknown): boolean {
 // string. experience must be an integer from 0 to MAX_CHARACTER_EXPERIENCE;
 // the level is derived from it (levelFromExperience) and never stored.
 // armour must be a non-negative integer. characterFactionId must be a known
-// faction id (Phase 13).
+// faction id (Phase 13). skills, when present, are checked by
+// hasValidCharacterSkills (Phase 17).
 export function isValidPersistedCharacter(
   candidateCharacter: unknown,
 ): candidateCharacter is Character {
@@ -48,6 +71,7 @@ export function isValidPersistedCharacter(
     characterFactionId,
     characterClassIds,
     experience,
+    skills,
   } = candidateCharacter as Record<string, unknown>;
 
   return (
@@ -67,7 +91,8 @@ export function isValidPersistedCharacter(
     isCharacterTier(tier) &&
     isCharacterFactionId(characterFactionId) &&
     hasValidCharacterClassIds(characterClassIds) &&
-    isCharacterExperience(experience)
+    isCharacterExperience(experience) &&
+    hasValidCharacterSkills(skills)
   );
 }
 

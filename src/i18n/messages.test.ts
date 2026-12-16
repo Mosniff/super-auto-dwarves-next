@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import englishMessages from "../../messages/en.json";
 import japaneseMessages from "../../messages/ja.json";
 import { CHARACTER_CLASS_IDS } from "@/lib/game/characterClasses";
+import { CHARACTER_SKILL_IDS } from "@/lib/game/characterSkills";
 import { PLACEHOLDER_SHOP_SECTION_IDS } from "@/lib/game/placeholderShopSections";
 import { CHARACTER_ABILITY_IDS } from "@/lib/game/characterAbilities";
 import { CHARACTER_FACTION_IDS } from "@/lib/game/characterFactions";
@@ -229,6 +230,24 @@ describe("locale message parity", () => {
         ).characterClass ?? {},
       ).sort(),
     ).toEqual([...CHARACTER_CLASS_IDS].sort());
+  });
+
+  // Checked against the real skill list (Phase 17), like the classes.
+  it("CS1: both locales have exactly the character skill keys", () => {
+    function skillKeys(messages: unknown): string[] {
+      return Object.keys(
+        (messages as Record<string, Record<string, unknown> | undefined>)
+          .characterSkill ?? {},
+      ).sort();
+    }
+
+    expect({
+      english: skillKeys(englishMessages),
+      japanese: skillKeys(japaneseMessages),
+    }).toEqual({
+      english: [...CHARACTER_SKILL_IDS].sort(),
+      japanese: [...CHARACTER_SKILL_IDS].sort(),
+    });
   });
 
   // Checked against "characters" plus the real locked-section list, so
