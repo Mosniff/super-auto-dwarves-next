@@ -7,6 +7,7 @@ import {
   ADVENTURE_MAXIMUM_CHANCE_PERCENT,
   ADVENTURE_MINIMUM_CHANCE_PERCENT,
   adventureOptionOdds,
+  adventureOptionOddsBreakdown,
   adventurePartyPropertyValue,
   rollAdventureOption,
 } from "./adventureOdds";
@@ -303,5 +304,60 @@ describe("rollAdventureOption", () => {
       },
       randomCallArguments: [[100], [100]],
     });
+  });
+});
+
+describe("adventureOptionOddsBreakdown", () => {
+  it("OD13: an option without a check is certain; a check lists its base, each bonus's value and change in order, and the clamped chance (Phase 17)", () => {
+    const sneakOption: AdventureOption = {
+      optionId: "sneak",
+      check: {
+        baseChancePercent: 20,
+        bonuses: [{ property: { kind: "partySize" }, percentPerPoint: -10 }],
+      },
+      successOutcomes: [],
+      failureOutcomes: [],
+    };
+
+    expect([
+      adventureOptionOddsBreakdown(
+        { optionId: "walk-on", successOutcomes: [], failureOutcomes: [] },
+        partyWithGaps,
+        noAbility,
+      ),
+      adventureOptionOddsBreakdown(minersOption, partyWithGaps, noAbility),
+      adventureOptionOddsBreakdown(sneakOption, partyWithGaps, noAbility),
+    ]).toEqual([
+      { oddsKind: "certain" },
+      {
+        oddsKind: "roll",
+        baseChancePercent: 30,
+        contributions: [
+          {
+            property: { kind: "skill", skillId: "mining" },
+            propertyValue: 3,
+            percentChange: 30,
+          },
+          {
+            property: { kind: "classCount", classId: "miner" },
+            propertyValue: 2,
+            percentChange: 10,
+          },
+        ],
+        chancePercent: 70,
+      },
+      {
+        oddsKind: "roll",
+        baseChancePercent: 20,
+        contributions: [
+          {
+            property: { kind: "partySize" },
+            propertyValue: 3,
+            percentChange: -30,
+          },
+        ],
+        chancePercent: 5,
+      },
+    ]);
   });
 });

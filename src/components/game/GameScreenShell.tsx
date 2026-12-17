@@ -30,6 +30,8 @@ interface GameScreenShellProps {
   playerSlotInteraction?: RosterSlotInteraction;
   presentsPlayerFrontSlotAsOnDeck?: boolean;
   showsPlayerCharacterProgression?: boolean;
+  // Phase 17: skill badges on the player's cards (the adventure)
+  showsPlayerCharacterSkills?: boolean;
   playerRosterTrailingControls?: React.ReactNode;
   // The controls left of the player's slots (battle's autoplay control,
   // camp's money pile since Phase 16), and battle's slot row aligned toward
@@ -55,6 +57,7 @@ export function GameScreenShell({
   playerSlotInteraction,
   presentsPlayerFrontSlotAsOnDeck = false,
   showsPlayerCharacterProgression = false,
+  showsPlayerCharacterSkills = false,
   playerRosterTrailingControls,
   playerRosterLeadingControls,
   alignsPlayerRosterSlotsTowardFront = false,
@@ -100,6 +103,7 @@ export function GameScreenShell({
             slotInteraction={playerSlotInteraction}
             presentsFrontSlotAsOnDeck={presentsPlayerFrontSlotAsOnDeck}
             showsCharacterProgression={showsPlayerCharacterProgression}
+            showsCharacterSkills={showsPlayerCharacterSkills}
             trailingControls={playerRosterTrailingControls}
             leadingControls={playerRosterLeadingControls}
             alignsSlotsTowardFront={alignsPlayerRosterSlotsTowardFront}

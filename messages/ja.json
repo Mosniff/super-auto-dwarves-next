@@ -30,7 +30,7 @@
     "dayLabel": "{day}日目",
     "phaseCamp": "ショップ",
     "phaseAdventure": "冒険",
-    "adventureOptionChance": "成功率{chancePercent}%",
+    "characterSkillLabel": "{skill}{value}",
     "adventureRollResult": "出目{rolledValue}（{chancePercent}以下で成功）",
     "phaseBattle": "バトル",
     "deleteSaveTitle": "このセーブデータをさくじょしますか？",
@@ -83,6 +83,22 @@
   "characterSkill": {
     "mining": "採掘",
     "diplomacy": "外交"
+  },
+  "adventureScreen": {
+    "optionAriaLabel": "{label}（成功率{chancePercent}%）",
+    "chanceBase": "基本{percent}",
+    "contributionSkill": "{skill}{value}",
+    "contributionClassCount": "{characterClass}×{value}",
+    "contributionPartyStat": "パーティの{stat}{value}",
+    "contributionFrontStat": "先頭の{stat}{value}",
+    "contributionHighestLevel": "最高レベル{value}",
+    "contributionTotalLevels": "レベル合計{value}",
+    "contributionPartySize": "人数{value}",
+    "statAttack": "攻撃力",
+    "statHp": "HP",
+    "statArmour": "アーマー",
+    "spoilsLabel": "戦利品",
+    "spoilsAriaLabel": "次のキャンプへの戦利品：{gold}ゴールド"
   },
   "adventure": {
     "placeholder-collapsed-tunnel": {

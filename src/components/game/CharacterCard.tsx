@@ -1,10 +1,15 @@
 import { Fragment } from "react";
-import { Shield } from "lucide-react";
+import { MessageCircle, Pickaxe, Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Character } from "@/lib/game/character";
 import { animationTempoMs } from "@/lib/animationTempo";
 import { hpBarFillRatio } from "@/lib/battle/hpBarFillRatio";
 import { levelFromExperience } from "@/lib/game/characterExperience";
+import {
+  CHARACTER_SKILL_IDS,
+  characterSkillValue,
+  type CharacterSkillId,
+} from "@/lib/game/characterSkills";
 import {
   experienceBarCaption,
   experienceBarSegments,
@@ -44,7 +49,16 @@ interface CharacterCardProps {
   showInlineExperienceBar?: boolean;
   showRevealWash?: boolean;
   armourBeat?: ArmourBeat;
+  // Phase 17: a badge for each skill the character has (passives included),
+  // top-left of the portrait. Only the adventure turns it on.
+  showSkillBadges?: boolean;
 }
+
+// One icon per skill, for the skill badges (Phase 17).
+const CHARACTER_SKILL_ICONS: Record<CharacterSkillId, typeof Shield> = {
+  mining: Pickaxe,
+  diplomacy: MessageCircle,
+};
 
 // Tuned by eye later by the human.
 const HP_DRAIN_DELAY_MS = animationTempoMs(250); // bar holds full, then drains ~at clash impact
@@ -144,6 +158,7 @@ export function CharacterCard({
   showInlineExperienceBar = false,
   showRevealWash = false,
   armourBeat,
+  showSkillBadges = false,
 }: CharacterCardProps) {
   const hpFillRatio = hpBarFillRatio(character.hp, character.maxHp);
   const isDowned = character.hp <= 0;
@@ -151,6 +166,13 @@ export function CharacterCard({
   const tCharacterClass = useTranslations("characterClass");
   const displayCharacterName = useCharacterDisplayName();
   const tFaction = useTranslations("faction");
+  const tCharacterSkill = useTranslations("characterSkill");
+  const shownSkills = showSkillBadges
+    ? CHARACTER_SKILL_IDS.map((skillId) => ({
+        skillId,
+        skillValue: characterSkillValue(character, skillId),
+      })).filter((shownSkill) => shownSkill.skillValue > 0)
+    : [];
   const tier = character.tier;
   const characterClassIds = character.characterClassIds;
   const hpTone = hpDisplayTone(character.hp, character.maxHp);
@@ -260,6 +282,31 @@ export function CharacterCard({
               className="absolute inset-x-card-hp-bar-inset top-1/2 z-2 flex -translate-y-1/2 flex-col items-center gap-card-xp-text-gap"
             >
               <ExperienceBarContents experience={character.experience} />
+            </div>
+          )}
+          {shownSkills.length > 0 && (
+            <div
+              data-character-skill-badges
+              className="absolute left-card-armour-inset top-card-armour-inset flex flex-col items-start gap-(--character-skill-badge-gap)"
+            >
+              {shownSkills.map(({ skillId, skillValue }) => {
+                const SkillIcon = CHARACTER_SKILL_ICONS[skillId];
+                return (
+                  <span
+                    key={skillId}
+                    data-character-skill={skillId}
+                    data-character-skill-value={skillValue}
+                    role="img"
+                    aria-label={t("characterSkillLabel", {
+                      skill: tCharacterSkill(skillId),
+                      value: skillValue,
+                    })}
+                  >
+                    <SkillIcon aria-hidden="true" />
+                    {skillValue}
+                  </span>
+                );
+              })}
             </div>
           )}
           {shownArmour > 0 && (

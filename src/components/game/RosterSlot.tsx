@@ -42,6 +42,8 @@ interface RosterSlotProps {
   facing?: "left" | "right";
   isNext?: boolean;
   showsCharacterProgression?: boolean;
+  // Phase 17: skill badges on the card (the adventure turns this on)
+  showsCharacterSkills?: boolean;
   // Display-only: how this slot's departing card should exit; defaults to
   // today's plain slide. Used only for the data attribute when no
   // interaction wiring supplies it (the plain, non-interactive path).
@@ -128,6 +130,7 @@ export function RosterSlot({
   facing = "right",
   isNext = false,
   showsCharacterProgression = false,
+  showsCharacterSkills = false,
   exitKind = "shuffle",
   shuffleSides = DEFAULT_SHUFFLE_SIDES,
   slotIndex,
@@ -523,6 +526,7 @@ export function RosterSlot({
                     // bar only in camp.
                     showLevel
                     showExperienceBar={showsCharacterProgression}
+                    showSkillBadges={showsCharacterSkills}
                     armourBeat={
                       armourBeatFromEffect(beatEffect, beatKey) ??
                       armourStruckBeat(beatEffect, beatKey)

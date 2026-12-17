@@ -2602,3 +2602,191 @@ ul:has(> [data-log-line-emphasis="outcome"]) {
   color: var(--shop-padlock-colour);
   opacity: 0.7;
 }
+
+/* Phase 17 adventure screen (the human's design, from the mockup): a scene
+   card where camp has the market stall — a picture area (a flat
+   placeholder until the art exists) over a parchment panel with the
+   event's title and text and one row per option. Each row shows its chance
+   in big Cinzel numerals and chips for what the chance is made of: the
+   base (neutral), then each bonus (raising green, lowering red, nothing
+   grey). Every value is the human's to tune. */
+:root {
+  --adventure-scene-backdrop: var(--shop-stall-background);
+  --adventure-scene-margin: clamp(0.75rem, 2vw, 2rem);
+  --adventure-scene-card-max-width: 44rem;
+  --adventure-scene-card-border-width: 3px;
+  --adventure-scene-card-border-colour: var(--color-parchment-400);
+  --adventure-scene-card-radius: 0.5rem;
+  --adventure-scene-art-height: clamp(5rem, 22vh, 14rem);
+  --adventure-scene-art-background: #2c2a27;
+  --adventure-scene-art-placeholder-colour: var(--color-iron-500);
+  --adventure-scene-parchment-background: var(--color-parchment-100);
+  --adventure-scene-parchment-padding: clamp(0.75rem, 1.6vw, 1.5rem);
+  --adventure-scene-parchment-gap: 0.5rem;
+  --adventure-scene-ink: #3b2c1a;
+  --adventure-scene-title-size: clamp(1.125rem, 1.6vw, 1.75rem);
+  --adventure-scene-body-size: clamp(0.875rem, 1vw, 1.0625rem);
+  --adventure-option-gap: 0.5rem;
+  --adventure-option-inner-gap: 0.625rem;
+  --adventure-option-padding: 0.5rem 0.75rem;
+  --adventure-option-background: var(--color-parchment-50);
+  --adventure-option-background-hover: #fbf3e2;
+  --adventure-option-border: 1px solid var(--color-parchment-400);
+  --adventure-option-radius: 0.375rem;
+  --adventure-option-label-size: clamp(0.9375rem, 1.05vw, 1.125rem);
+  --adventure-option-chance-size: clamp(1.25rem, 1.8vw, 2rem);
+  --adventure-chip-gap: 0.25rem;
+  --adventure-chip-size: 0.75rem;
+  --adventure-chip-padding: 0.0625rem 0.375rem;
+  --adventure-chip-radius: 0.25rem;
+  --adventure-chip-base-background: var(--color-parchment-200);
+  --adventure-chip-base-colour: #4a3820;
+  --adventure-chip-raises-background: #cfe0b8;
+  --adventure-chip-raises-colour: #27500a;
+  --adventure-chip-lowers-background: #f1c9c0;
+  --adventure-chip-lowers-colour: #712b13;
+  --adventure-chip-none-background: transparent;
+  --adventure-chip-none-colour: var(--color-parchment-400);
+}
+[data-adventure-scene] {
+  background: var(--adventure-scene-backdrop);
+}
+[data-adventure-scene-card] {
+  border: var(--adventure-scene-card-border-width) solid
+    var(--adventure-scene-card-border-colour);
+  border-radius: var(--adventure-scene-card-radius);
+}
+[data-adventure-scene-art] {
+  height: var(--adventure-scene-art-height);
+  background: var(--adventure-scene-art-background);
+  border-bottom: var(--adventure-scene-card-border-width) solid
+    var(--adventure-scene-card-border-colour);
+}
+[data-adventure-scene-parchment] {
+  background: var(--adventure-scene-parchment-background);
+  padding: var(--adventure-scene-parchment-padding);
+  color: var(--adventure-scene-ink);
+}
+[data-adventure-scene-title] {
+  font-family: var(--font-cinzel), serif;
+  font-weight: 700;
+  font-size: var(--adventure-scene-title-size);
+  line-height: 1.15;
+}
+[data-adventure-scene-body],
+[data-adventure-resolution] {
+  font-size: var(--adventure-scene-body-size);
+  line-height: 1.5;
+}
+[data-adventure-option] {
+  padding: var(--adventure-option-padding);
+  background: var(--adventure-option-background);
+  border: var(--adventure-option-border);
+  border-radius: var(--adventure-option-radius);
+  color: var(--adventure-scene-ink);
+  cursor: pointer;
+}
+[data-adventure-option]:hover:not(:disabled),
+[data-adventure-option]:focus-visible {
+  background: var(--adventure-option-background-hover);
+}
+[data-adventure-option]:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+[data-adventure-option-label] {
+  font-size: var(--adventure-option-label-size);
+  font-weight: 600;
+}
+[data-adventure-option-chance-display] {
+  font-family: var(--font-cinzel), serif;
+  font-weight: 900;
+  font-size: var(--adventure-option-chance-size);
+  line-height: 1;
+}
+[data-adventure-chip] {
+  font-size: var(--adventure-chip-size);
+  padding: var(--adventure-chip-padding);
+  border-radius: var(--adventure-chip-radius);
+  white-space: nowrap;
+}
+[data-adventure-chip="base"] {
+  background: var(--adventure-chip-base-background);
+  color: var(--adventure-chip-base-colour);
+}
+[data-adventure-chip="raises"] {
+  background: var(--adventure-chip-raises-background);
+  color: var(--adventure-chip-raises-colour);
+}
+[data-adventure-chip="lowers"] {
+  background: var(--adventure-chip-lowers-background);
+  color: var(--adventure-chip-lowers-colour);
+}
+[data-adventure-chip="none"] {
+  background: var(--adventure-chip-none-background);
+  color: var(--adventure-chip-none-colour);
+}
+
+/* Phase 17 skill badges: one per skill (a pickaxe for Mining, a speech
+   bubble for Diplomacy) with its value, top-left of the portrait, on the
+   adventure only. Sized like the armour badge. The human tunes them. */
+:root {
+  --character-skill-badge-gap: 0.125rem;
+  --character-skill-badge-padding: 0.0625rem 0.25rem;
+  --character-skill-badge-radius: 0.25rem;
+  --character-skill-badge-background: rgb(21 24 27 / 0.8);
+  --character-skill-badge-colour: var(--color-parchment-50);
+  --character-skill-badge-font-size: clamp(0.625rem, 1.6cqw, 0.875rem);
+  --character-skill-badge-icon-size: 1em;
+}
+[data-character-skill] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  padding: var(--character-skill-badge-padding);
+  border-radius: var(--character-skill-badge-radius);
+  background: var(--character-skill-badge-background);
+  color: var(--character-skill-badge-colour);
+  font-size: var(--character-skill-badge-font-size);
+  font-weight: 700;
+  line-height: 1;
+}
+[data-character-skill] svg {
+  width: var(--character-skill-badge-icon-size);
+  height: var(--character-skill-badge-icon-size);
+}
+
+/* Phase 17 spoils pouch: the adventure's pending gold, where camp has the
+   money pile. Reuses the money pile's sack image for now (a smaller sack
+   can replace it), its Cinzel face and its ink shadow. */
+:root {
+  --spoils-pouch-image: var(--money-pile-image);
+  --spoils-pouch-padding: var(--money-pile-padding);
+  --spoils-pouch-gap: calc(var(--money-pile-gap) * 0.5);
+  --spoils-pouch-image-scale: 0.7;
+  --spoils-pouch-label-size: clamp(0.75rem, 1vw, 1rem);
+  --spoils-pouch-label-colour: var(--color-parchment-200);
+  --spoils-pouch-value-size: var(--money-pile-gold-size);
+  --spoils-pouch-value-colour: var(--money-pile-gold-colour);
+}
+[data-spoils-pouch-image] {
+  background: var(--spoils-pouch-image) center / contain no-repeat;
+  transform: scale(var(--spoils-pouch-image-scale));
+}
+[data-spoils-pouch-label],
+[data-spoils-pouch-value] {
+  font-family: var(--font-cinzel), serif;
+  font-weight: var(--money-pile-text-weight);
+  letter-spacing: var(--money-pile-text-letter-spacing);
+  line-height: 1;
+  text-shadow: var(--money-pile-ink-shadow);
+}
+[data-spoils-pouch-label] {
+  font-size: var(--spoils-pouch-label-size);
+  color: var(--spoils-pouch-label-colour);
+  text-transform: uppercase;
+}
+[data-spoils-pouch-value] {
+  font-size: var(--spoils-pouch-value-size);
+  color: var(--spoils-pouch-value-colour);
+}

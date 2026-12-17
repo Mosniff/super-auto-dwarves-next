@@ -83,6 +83,66 @@ export function adventurePartyPropertyValue(
   }
 }
 
+// What an option's chance is made of, for the chips on the adventure
+// screen (Phase 17): the base and, for each bonus in order, the party's
+// value and the percentage it adds (or takes away), then the clamped
+// chance. adventureOptionOdds is built from this, so the chips can never
+// disagree with the chance shown or rolled.
+export interface AdventureOddsContribution {
+  property: AdventureCheckProperty;
+  propertyValue: number;
+  percentChange: number;
+}
+
+export type AdventureOptionOddsBreakdown =
+  | { oddsKind: "certain" }
+  | {
+      oddsKind: "roll";
+      baseChancePercent: number;
+      contributions: AdventureOddsContribution[];
+      chancePercent: number;
+    };
+
+export function adventureOptionOddsBreakdown(
+  adventureOption: AdventureOption,
+  campRoster: CampRoster,
+  findAbility: (
+    character: Character,
+  ) => CharacterAbility | undefined = findCharacterAbilityForCharacter,
+): AdventureOptionOddsBreakdown {
+  const check = adventureOption.check;
+  if (check === undefined) {
+    return { oddsKind: "certain" };
+  }
+
+  const contributions = check.bonuses.map((checkBonus) => {
+    const propertyValue = adventurePartyPropertyValue(
+      checkBonus.property,
+      campRoster,
+      findAbility,
+    );
+    return {
+      property: checkBonus.property,
+      propertyValue,
+      percentChange: checkBonus.percentPerPoint * propertyValue,
+    };
+  });
+  const unclampedChancePercent = contributions.reduce(
+    (chancePercent, contribution) => chancePercent + contribution.percentChange,
+    check.baseChancePercent,
+  );
+
+  return {
+    oddsKind: "roll",
+    baseChancePercent: check.baseChancePercent,
+    contributions,
+    chancePercent: Math.min(
+      ADVENTURE_MAXIMUM_CHANCE_PERCENT,
+      Math.max(ADVENTURE_MINIMUM_CHANCE_PERCENT, unclampedChancePercent),
+    ),
+  };
+}
+
 export function adventureOptionOdds(
   adventureOption: AdventureOption,
   campRoster: CampRoster,
@@ -90,30 +150,14 @@ export function adventureOptionOdds(
     character: Character,
   ) => CharacterAbility | undefined = findCharacterAbilityForCharacter,
 ): AdventureOptionOdds {
-  const check = adventureOption.check;
-  if (check === undefined) {
-    return { oddsKind: "certain" };
-  }
-
-  const unclampedChancePercent = check.bonuses.reduce(
-    (chancePercent, checkBonus) =>
-      chancePercent +
-      checkBonus.percentPerPoint *
-        adventurePartyPropertyValue(
-          checkBonus.property,
-          campRoster,
-          findAbility,
-        ),
-    check.baseChancePercent,
+  const oddsBreakdown = adventureOptionOddsBreakdown(
+    adventureOption,
+    campRoster,
+    findAbility,
   );
-
-  return {
-    oddsKind: "roll",
-    chancePercent: Math.min(
-      ADVENTURE_MAXIMUM_CHANCE_PERCENT,
-      Math.max(ADVENTURE_MINIMUM_CHANCE_PERCENT, unclampedChancePercent),
-    ),
-  };
+  return oddsBreakdown.oddsKind === "certain"
+    ? { oddsKind: "certain" }
+    : { oddsKind: "roll", chancePercent: oddsBreakdown.chancePercent };
 }
 
 export function rollAdventureOption(

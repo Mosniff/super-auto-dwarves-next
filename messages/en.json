@@ -30,7 +30,7 @@
     "dayLabel": "Day {day}",
     "phaseCamp": "Shop",
     "phaseAdventure": "Adventure",
-    "adventureOptionChance": "{chancePercent}% chance",
+    "characterSkillLabel": "{skill} {value}",
     "adventureRollResult": "Rolled {rolledValue}: {chancePercent} or less succeeds",
     "phaseBattle": "Battle",
     "deleteSaveTitle": "Delete this save?",
@@ -83,6 +83,22 @@
   "characterSkill": {
     "mining": "Mining",
     "diplomacy": "Diplomacy"
+  },
+  "adventureScreen": {
+    "optionAriaLabel": "{label}, {chancePercent}% chance",
+    "chanceBase": "base {percent}",
+    "contributionSkill": "{skill} {value}",
+    "contributionClassCount": "{characterClass} ×{value}",
+    "contributionPartyStat": "party {stat} {value}",
+    "contributionFrontStat": "front {stat} {value}",
+    "contributionHighestLevel": "best level {value}",
+    "contributionTotalLevels": "total levels {value}",
+    "contributionPartySize": "party size {value}",
+    "statAttack": "attack",
+    "statHp": "hp",
+    "statArmour": "armour",
+    "spoilsLabel": "Spoils",
+    "spoilsAriaLabel": "Spoils for the next camp: {gold} gold"
   },
   "adventure": {
     "placeholder-collapsed-tunnel": {

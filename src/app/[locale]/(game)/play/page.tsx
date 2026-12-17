@@ -95,6 +95,7 @@ export default async function PlayPage() {
           expeditionRoster={expedition.expeditionRoster}
           adventureEventId={expedition.adventureEventId}
           resolution={expedition.resolution}
+          pendingGold={expedition.pendingGold}
           revision={savedGame.revision}
           chooseAdventureOptionAction={chooseAdventureOptionAction}
         />

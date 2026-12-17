@@ -71,6 +71,9 @@ interface RosterSlabProps {
   // screen decides, and the slab never learns the game phase. Camp turns
   // it on for the player's roster.
   showsCharacterProgression?: boolean;
+  // Phase 17: when true, every card shows its skill badges. The adventure
+  // turns it on for the player's roster.
+  showsCharacterSkills?: boolean;
   // An optional screen-provided control, centred in the slab's trailing
   // box. No screen provides one today (camp's merge/sell toggle lived here
   // until Phase 16). The slab never learns what the controls are or why.
@@ -105,6 +108,7 @@ export function RosterSlab({
   slotInteraction,
   presentsFrontSlotAsOnDeck = false,
   showsCharacterProgression = false,
+  showsCharacterSkills = false,
   trailingControls,
   leadingControls,
   alignsSlotsTowardFront = false,
@@ -214,6 +218,7 @@ export function RosterSlab({
                   exitKind={slotInteraction.slotExitKind(slotIndex)}
                   shuffleSides={slotInteraction.slotShuffleSides(slotIndex)}
                   showsCharacterProgression={showsCharacterProgression}
+                  showsCharacterSkills={showsCharacterSkills}
                   isMatchingHeldItem={slotInteraction.isSlotMatchingHeldItem(
                     slotIndex,
                   )}
@@ -248,6 +253,7 @@ export function RosterSlab({
                       Boolean(character)
                     }
                     showsCharacterProgression={showsCharacterProgression}
+                    showsCharacterSkills={showsCharacterSkills}
                     beatEffect={
                       character
                         ? currentBeat?.characterEffects[character.id]
@@ -278,6 +284,7 @@ export function RosterSlab({
                     Boolean(character)
                   }
                   showsCharacterProgression={showsCharacterProgression}
+                  showsCharacterSkills={showsCharacterSkills}
                   beatEffect={
                     character
                       ? currentBeat?.characterEffects[character.id]
