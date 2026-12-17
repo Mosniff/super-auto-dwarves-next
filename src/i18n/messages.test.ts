@@ -306,6 +306,7 @@ describe("locale message parity", () => {
   });
 
   // deliberate assertion rewrite: the two kobold abilities join both locales' expected keys (before: growing-lad, tighten-those-straps-son, penny-pincher; after: those plus yip, yip-strike) — Phase 13
+  // deliberate assertion rewrite: Urist's and Biscoff's abilities join both locales' expected keys (before: growing-lad, tighten-those-straps-son, penny-pincher, yip, yip-strike; after: those plus dirt-lord, sweet-words, each with levelText, name, summary) — Phase 17
   it("M2: each ability has exactly its expected keys in both locales", () => {
     function abilityKeysByLocale(
       messages: unknown,
@@ -343,6 +344,8 @@ describe("locale message parity", () => {
           "yip-strike",
           ["battleCry", "levelText", "name", "summary", "targetEffect"],
         ],
+        ["dirt-lord", ["levelText", "name", "summary"]],
+        ["sweet-words", ["levelText", "name", "summary"]],
       ],
       japanese: [
         ["growing-lad", ["levelText", "name", "summary"]],
@@ -363,6 +366,8 @@ describe("locale message parity", () => {
           "yip-strike",
           ["battleCry", "levelText", "name", "summary", "targetEffect"],
         ],
+        ["dirt-lord", ["levelText", "name", "summary"]],
+        ["sweet-words", ["levelText", "name", "summary"]],
       ],
     });
   });
@@ -453,6 +458,7 @@ describe("locale message parity", () => {
   });
 
   // deliberate assertion rewrite: the kobolds' names join both locales (before: borin, ogden, norbin; after: those plus kobold-runt, kobold-thief; renamed from "the dwarves' names … katakana in Japanese") — Phase 13
+  // deliberate assertion rewrite: Urist and Biscoff join both locales (before: borin, ogden, norbin, kobold-runt, kobold-thief; after: those plus urist "Urist" / "ウリスト", biscoff "Biscoff" / "ビスコフ") — Phase 17
   it("CN2: the characters' names are the human's (English, and Japanese)", () => {
     expect({
       english: (englishMessages as unknown as Record<string, unknown>)
@@ -464,6 +470,8 @@ describe("locale message parity", () => {
         borin: "Borin",
         ogden: "Ogden",
         norbin: "Norbin",
+        urist: "Urist",
+        biscoff: "Biscoff",
         "kobold-runt": "Kobold Runt",
         "kobold-thief": "Kobold Thief",
       },
@@ -471,6 +479,8 @@ describe("locale message parity", () => {
         borin: "ボリン",
         ogden: "オグデン",
         norbin: "ノービン",
+        urist: "ウリスト",
+        biscoff: "ビスコフ",
         "kobold-runt": "コボルドの小僧",
         "kobold-thief": "コボルドの盗賊",
       },

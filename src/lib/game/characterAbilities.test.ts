@@ -7,6 +7,7 @@ import {
 
 describe("characterAbilities", () => {
   // deliberate assertion rewrite: the two kobold abilities join the list (before: growing-lad, tighten-those-straps-son, penny-pincher; after: those plus yip, yip-strike) — Phase 13
+  // deliberate assertion rewrite: Urist's and Biscoff's abilities join the list (before: growing-lad, tighten-those-straps-son, penny-pincher, yip, yip-strike; after: those plus dirt-lord, sweet-words) — Phase 17
   it("AB1: every ability is keyed by its own abilityId, in CHARACTER_ABILITY_IDS order", () => {
     expect(
       Object.entries(CHARACTER_ABILITIES).map(([abilityKey, ability]) => [
@@ -19,6 +20,8 @@ describe("characterAbilities", () => {
       ["penny-pincher", "penny-pincher"],
       ["yip", "yip"],
       ["yip-strike", "yip-strike"],
+      ["dirt-lord", "dirt-lord"],
+      ["sweet-words", "sweet-words"],
     ]);
   });
 
@@ -75,5 +78,25 @@ describe("characterAbilities", () => {
       hitCountByLevel: [1, 2, 3, 4, 5],
       damagePerHitByLevel: [1, 1, 1, 1, 1],
     });
+  });
+
+  it("AB8: Dirt Lord and Sweet Words are the human's design: passive +N of their skill at level N", () => {
+    expect([
+      findCharacterAbility("dirt-lord"),
+      findCharacterAbility("sweet-words"),
+    ]).toEqual([
+      {
+        abilityId: "dirt-lord",
+        trigger: "passive",
+        skillId: "mining",
+        skillBonusByLevel: [1, 2, 3, 4, 5],
+      },
+      {
+        abilityId: "sweet-words",
+        trigger: "passive",
+        skillId: "diplomacy",
+        skillBonusByLevel: [1, 2, 3, 4, 5],
+      },
+    ]);
   });
 });

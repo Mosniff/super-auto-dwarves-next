@@ -1,4 +1,7 @@
 import type { Character } from "./character";
+import type { CharacterAbility } from "./characterAbilities";
+import { findCharacterAbilityForCharacter } from "./characterAbilityLookup";
+import { levelFromExperience } from "./characterExperience";
 
 // Skills (Phase 17): what a dwarf is good at outside battle, read by
 // adventure rolls. A string-literal list like CHARACTER_CLASS_IDS: ids stay
@@ -23,10 +26,23 @@ export function isCharacterSkillId(
   );
 }
 
+// A character's skill: its stored base value plus, when its ability is a
+// passive bonus to this skill, the bonus at its level (Phase 17: Dirt Lord,
+// Sweet Words). The ability lookup is injected last, as elsewhere.
 export function characterSkillValue(
   character: Character,
   skillId: CharacterSkillId,
+  findAbility: (
+    character: Character,
+  ) => CharacterAbility | undefined = findCharacterAbilityForCharacter,
 ): number {
-  // The base value only. Passive skill abilities will add to it here.
-  return character.skills?.[skillId] ?? 0;
+  const storedSkillValue = character.skills?.[skillId] ?? 0;
+  const ability = findAbility(character);
+
+  if (ability?.trigger !== "passive" || ability.skillId !== skillId) {
+    return storedSkillValue;
+  }
+
+  const characterLevel = levelFromExperience(character.experience);
+  return storedSkillValue + ability.skillBonusByLevel[characterLevel - 1];
 }

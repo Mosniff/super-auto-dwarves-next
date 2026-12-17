@@ -78,6 +78,16 @@ export function abilityDescriptionMessages(
           params: { damage: ability.damagePerHitByLevel[levelIndex], count },
         })),
       };
+    case "dirt-lord":
+    case "sweet-words":
+      return {
+        nameKey,
+        summaryKey,
+        levelTexts: ability.skillBonusByLevel.map((skillBonus) => ({
+          key: `${ability.abilityId}.levelText`,
+          params: { skillBonus },
+        })),
+      };
     default: {
       const unreachableAbility: never = ability;
       throw new Error(

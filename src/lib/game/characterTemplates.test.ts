@@ -34,12 +34,21 @@ describe("characterTemplates", () => {
   });
 
   // deliberate assertion rewrite: the two kobold templates join the list (before: ["borin", "ogden", "norbin"]; after: ["borin", "ogden", "norbin", "kobold-runt", "kobold-thief"]) — Phase 13
+  // deliberate assertion rewrite: Urist and Biscoff join the list after Norbin (before: borin, ogden, norbin, kobold-runt, kobold-thief; after: borin, ogden, norbin, urist, biscoff, kobold-runt, kobold-thief) — Phase 17
   it("P3: listCharacterTemplates lists every template id", () => {
     expect(
       listCharacterTemplates().map(
         (characterTemplate) => characterTemplate.characterTemplateId,
       ),
-    ).toEqual(["borin", "ogden", "norbin", "kobold-runt", "kobold-thief"]);
+    ).toEqual([
+      "borin",
+      "ogden",
+      "norbin",
+      "urist",
+      "biscoff",
+      "kobold-runt",
+      "kobold-thief",
+    ]);
   });
 
   // P4-P8 are guards over hand-written template data, not behaviour under
@@ -173,12 +182,13 @@ describe("characterTemplates", () => {
     });
   });
 
+  // deliberate assertion rewrite: Urist and Biscoff join the shop (before: ["borin", "ogden", "norbin"]; after: ["borin", "ogden", "norbin", "urist", "biscoff"]) — Phase 17
   it("P14: the player's shop lists exactly the dwarf templates", () => {
     expect(
       listPlayerShopCharacterTemplates().map(
         (characterTemplate) => characterTemplate.characterTemplateId,
       ),
-    ).toEqual(["borin", "ogden", "norbin"]);
+    ).toEqual(["borin", "ogden", "norbin", "urist", "biscoff"]);
   });
 
   it("P15: findCharacterTemplate returns the kobold-runt template", () => {
@@ -225,5 +235,33 @@ describe("characterTemplates", () => {
         )
         .map((characterTemplate) => characterTemplate.characterTemplateId),
     ).toEqual([]);
+  });
+
+  it("P18: findCharacterTemplate returns the urist template", () => {
+    expect(findCharacterTemplate("urist")).toEqual({
+      characterTemplateId: "urist",
+      name: "Urist",
+      tier: 1,
+      characterFactionId: "dwarf",
+      characterClassIds: ["miner"],
+      attack: 2,
+      maxHp: 6,
+      armour: 0,
+      abilityId: "dirt-lord",
+    });
+  });
+
+  it("P19: findCharacterTemplate returns the biscoff template", () => {
+    expect(findCharacterTemplate("biscoff")).toEqual({
+      characterTemplateId: "biscoff",
+      name: "Biscoff",
+      tier: 1,
+      characterFactionId: "dwarf",
+      characterClassIds: ["merchant"],
+      attack: 2,
+      maxHp: 4,
+      armour: 0,
+      abilityId: "sweet-words",
+    });
   });
 });

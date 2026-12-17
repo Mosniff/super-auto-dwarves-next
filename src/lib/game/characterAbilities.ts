@@ -13,6 +13,8 @@ export const CHARACTER_ABILITY_IDS = [
   "penny-pincher",
   "yip",
   "yip-strike",
+  "dirt-lord",
+  "sweet-words",
 ] as const;
 
 export type CharacterAbilityId = (typeof CHARACTER_ABILITY_IDS)[number];
@@ -24,7 +26,10 @@ export type CharacterAbilityTrigger =
   // Phase 13: declared with the kobolds; no battle code fires them yet
   // (step 7 adds their behaviour).
   | "onTurnStart"
-  | "onBattleStartDamage";
+  | "onBattleStartDamage"
+  // Phase 17: no trigger point at all. A passive ability is always on; it
+  // is read wherever its effect applies (skills: characterSkillValue).
+  | "passive";
 
 // Index 0 is level 1 ... index 4 is level 5.
 export type PerLevel<Value> = readonly [Value, Value, Value, Value, Value];
@@ -65,6 +70,20 @@ export type CharacterAbility =
       readonly trigger: "onBattleStartDamage";
       readonly hitCountByLevel: PerLevel<number>;
       readonly damagePerHitByLevel: PerLevel<number>;
+    }
+  | {
+      // Urist (Phase 17): passive Mining, by level
+      readonly abilityId: "dirt-lord";
+      readonly trigger: "passive";
+      readonly skillId: "mining";
+      readonly skillBonusByLevel: PerLevel<number>;
+    }
+  | {
+      // Biscoff (Phase 17): passive Diplomacy, by level
+      readonly abilityId: "sweet-words";
+      readonly trigger: "passive";
+      readonly skillId: "diplomacy";
+      readonly skillBonusByLevel: PerLevel<number>;
     };
 
 export const CHARACTER_ABILITIES: {
@@ -104,6 +123,18 @@ export const CHARACTER_ABILITIES: {
     trigger: "onBattleStartDamage",
     hitCountByLevel: [1, 2, 3, 4, 5],
     damagePerHitByLevel: [1, 1, 1, 1, 1],
+  },
+  "dirt-lord": {
+    abilityId: "dirt-lord",
+    trigger: "passive",
+    skillId: "mining",
+    skillBonusByLevel: [1, 2, 3, 4, 5],
+  },
+  "sweet-words": {
+    abilityId: "sweet-words",
+    trigger: "passive",
+    skillId: "diplomacy",
+    skillBonusByLevel: [1, 2, 3, 4, 5],
   },
 };
 

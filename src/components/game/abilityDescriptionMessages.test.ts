@@ -103,6 +103,7 @@ describe("abilityDescriptionMessages", () => {
   });
 
   // deliberate assertion rewrite: the two kobold abilities join the expected texts (before: growing-lad, tighten-those-straps-son, penny-pincher; after: those plus yip, yip-strike) — Phase 13
+  // deliberate assertion rewrite: Urist's and Biscoff's abilities join the expected texts (before: growing-lad, tighten-those-straps-son, penny-pincher, yip, yip-strike; after: those plus dirt-lord, sweet-words) — Phase 17
   it("D3: renders the real abilities in English", () => {
     expect(
       Object.fromEntries(
@@ -149,10 +150,29 @@ describe("abilityDescriptionMessages", () => {
         "Strike a random enemy for 1 damage, 4 times",
         "Strike a random enemy for 1 damage, 5 times",
       ],
+      "dirt-lord": [
+        "Dirt Lord",
+        "Gain Mining as he levels up",
+        "Gain +1 Mining",
+        "Gain +2 Mining",
+        "Gain +3 Mining",
+        "Gain +4 Mining",
+        "Gain +5 Mining",
+      ],
+      "sweet-words": [
+        "Sweet Words",
+        "Gain Diplomacy as he levels up",
+        "Gain +1 Diplomacy",
+        "Gain +2 Diplomacy",
+        "Gain +3 Diplomacy",
+        "Gain +4 Diplomacy",
+        "Gain +5 Diplomacy",
+      ],
     });
   });
 
   // deliberate assertion rewrite: the two kobold abilities join the expected texts (before: growing-lad, tighten-those-straps-son, penny-pincher; after: those plus yip, yip-strike) — Phase 13
+  // deliberate assertion rewrite: Urist's and Biscoff's abilities join the expected texts (before: growing-lad, tighten-those-straps-son, penny-pincher, yip, yip-strike; after: those plus dirt-lord, sweet-words) — Phase 17
   it("D4: renders the real abilities in Japanese", () => {
     expect(
       Object.fromEntries(
@@ -202,6 +222,24 @@ describe("abilityDescriptionMessages", () => {
         "ランダムな敵に1ダメージ（3回）",
         "ランダムな敵に1ダメージ（4回）",
         "ランダムな敵に1ダメージ（5回）",
+      ],
+      "dirt-lord": [
+        "泥の王",
+        "レベルに応じて採掘を得る",
+        "採掘+1",
+        "採掘+2",
+        "採掘+3",
+        "採掘+4",
+        "採掘+5",
+      ],
+      "sweet-words": [
+        "甘い言葉",
+        "レベルに応じて外交を得る",
+        "外交+1",
+        "外交+2",
+        "外交+3",
+        "外交+4",
+        "外交+5",
       ],
     });
   });

@@ -60,6 +60,30 @@ export const CHARACTER_TEMPLATES: Readonly<Record<string, CharacterTemplate>> =
       armour: 0,
       abilityId: "penny-pincher",
     },
+    // Phase 17: the skill carriers. Their skills come from their passive
+    // abilities, so their templates have no base skills.
+    urist: {
+      characterTemplateId: "urist",
+      name: "Urist",
+      tier: 1,
+      characterFactionId: "dwarf",
+      characterClassIds: ["miner"],
+      attack: 2,
+      maxHp: 6,
+      armour: 0,
+      abilityId: "dirt-lord",
+    },
+    biscoff: {
+      characterTemplateId: "biscoff",
+      name: "Biscoff",
+      tier: 1,
+      characterFactionId: "dwarf",
+      characterClassIds: ["merchant"],
+      attack: 2,
+      maxHp: 4,
+      armour: 0,
+      abilityId: "sweet-words",
+    },
     // Kobolds (Phase 13): enemy-only, never offered in the shop.
     "kobold-runt": {
       characterTemplateId: "kobold-runt",

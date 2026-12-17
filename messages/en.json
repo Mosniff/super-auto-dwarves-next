@@ -84,6 +84,8 @@
     "borin": "Borin",
     "ogden": "Ogden",
     "norbin": "Norbin",
+    "urist": "Urist",
+    "biscoff": "Biscoff",
     "kobold-runt": "Kobold Runt",
     "kobold-thief": "Kobold Thief"
   },
@@ -157,6 +159,16 @@
       "levelText": "Strike a random enemy for <number>{damage}</number> damage{count, plural, =1 {} other {, <number>{count}</number> times}}",
       "battleCry": "<characterName>{character}</characterName> strikes from the shadows!",
       "targetEffect": "<targetName>{target}</targetName> takes <number>{amount}</number> damage!"
+    },
+    "dirt-lord": {
+      "name": "Dirt Lord",
+      "summary": "Gain Mining as he levels up",
+      "levelText": "Gain <number>+{skillBonus}</number> Mining"
+    },
+    "sweet-words": {
+      "name": "Sweet Words",
+      "summary": "Gain Diplomacy as he levels up",
+      "levelText": "Gain <number>+{skillBonus}</number> Diplomacy"
     }
   },
   "howToPlay": {

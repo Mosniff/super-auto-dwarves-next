@@ -84,6 +84,8 @@
     "borin": "ボリン",
     "ogden": "オグデン",
     "norbin": "ノービン",
+    "urist": "ウリスト",
+    "biscoff": "ビスコフ",
     "kobold-runt": "コボルドの小僧",
     "kobold-thief": "コボルドの盗賊"
   },
@@ -157,6 +159,16 @@
       "levelText": "ランダムな敵に<number>{damage}</number>ダメージ{count, plural, =1 {} other {（<number>{count}</number>回）}}",
       "battleCry": "<characterName>{character}</characterName>が影から襲いかかる！",
       "targetEffect": "<targetName>{target}</targetName>に<number>{amount}</number>ダメージ！"
+    },
+    "dirt-lord": {
+      "name": "泥の王",
+      "summary": "レベルに応じて採掘を得る",
+      "levelText": "採掘<number>+{skillBonus}</number>"
+    },
+    "sweet-words": {
+      "name": "甘い言葉",
+      "summary": "レベルに応じて外交を得る",
+      "levelText": "外交<number>+{skillBonus}</number>"
     }
   },
   "howToPlay": {
