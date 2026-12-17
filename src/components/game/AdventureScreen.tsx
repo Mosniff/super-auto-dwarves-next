@@ -92,18 +92,17 @@ export function AdventureScreen({
         data-adventure-event={adventureEventId}
         className="flex h-full min-h-0 items-center justify-center p-(--adventure-scene-margin)"
       >
+        {/* The card's direction (picture left of the parchment, or above it
+            in a narrow scene) and the picture's size live in globals.css
+            (a container query on the scene), not in these classes. */}
         <div
           data-adventure-scene-card
-          className="flex max-h-full w-full max-w-(--adventure-scene-card-max-width) min-h-0 flex-col overflow-hidden"
+          className="flex h-full max-h-(--adventure-scene-card-max-height) w-full max-w-(--adventure-scene-card-max-width) min-h-0 overflow-hidden"
         >
-          <div
-            data-adventure-scene-art
-            aria-hidden="true"
-            className="min-h-0 shrink"
-          />
+          <div data-adventure-scene-art aria-hidden="true" />
           <div
             data-adventure-scene-parchment
-            className="flex min-h-0 flex-col gap-(--adventure-scene-parchment-gap) overflow-y-auto"
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-(--adventure-scene-parchment-gap) overflow-y-auto"
           >
             <h2 data-adventure-scene-title>{t(`${adventureEventId}.title`)}</h2>
             <p data-adventure-scene-body>{t(`${adventureEventId}.body`)}</p>
