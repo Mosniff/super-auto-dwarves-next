@@ -3,6 +3,7 @@ import englishMessages from "../../messages/en.json";
 import japaneseMessages from "../../messages/ja.json";
 import { CHARACTER_CLASS_IDS } from "@/lib/game/characterClasses";
 import { CHARACTER_SKILL_IDS } from "@/lib/game/characterSkills";
+import { listAdventureEvents } from "@/lib/game/adventureEvents";
 import { PLACEHOLDER_SHOP_SECTION_IDS } from "@/lib/game/placeholderShopSections";
 import { CHARACTER_ABILITY_IDS } from "@/lib/game/characterAbilities";
 import { CHARACTER_FACTION_IDS } from "@/lib/game/characterFactions";
@@ -247,6 +248,56 @@ describe("locale message parity", () => {
     }).toEqual({
       english: [...CHARACTER_SKILL_IDS].sort(),
       japanese: [...CHARACTER_SKILL_IDS].sort(),
+    });
+  });
+
+  // Phase 17: every adventure event and option has its text in both
+  // locales, and nothing else: a title and a body per event; a label and a
+  // success text per option, plus a failure text when the option has a
+  // check (an option without one always succeeds).
+  it("AD1: both locales have exactly the adventure texts the events need", () => {
+    function flattenKeyPaths(value: unknown, keyPrefix: string): string[] {
+      if (typeof value !== "object" || value === null) {
+        return [keyPrefix];
+      }
+      return Object.entries(value).flatMap(([key, childValue]) =>
+        flattenKeyPaths(
+          childValue,
+          keyPrefix === "" ? key : `${keyPrefix}.${key}`,
+        ),
+      );
+    }
+
+    function adventureTextKeys(messages: unknown): string[] {
+      return flattenKeyPaths(
+        (messages as Record<string, unknown>).adventure ?? {},
+        "",
+      ).sort();
+    }
+
+    const expectedAdventureTextKeys = listAdventureEvents()
+      .flatMap((adventureEvent) => [
+        `${adventureEvent.eventId}.title`,
+        `${adventureEvent.eventId}.body`,
+        ...adventureEvent.options.flatMap((adventureOption) => {
+          const optionKeyPrefix = `${adventureEvent.eventId}.options.${adventureOption.optionId}`;
+          return [
+            `${optionKeyPrefix}.label`,
+            `${optionKeyPrefix}.success`,
+            ...(adventureOption.check === undefined
+              ? []
+              : [`${optionKeyPrefix}.failure`]),
+          ];
+        }),
+      ])
+      .sort();
+
+    expect({
+      english: adventureTextKeys(englishMessages),
+      japanese: adventureTextKeys(japaneseMessages),
+    }).toEqual({
+      english: expectedAdventureTextKeys,
+      japanese: expectedAdventureTextKeys,
     });
   });
 

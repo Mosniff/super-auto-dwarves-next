@@ -80,6 +80,44 @@
     "mining": "採掘",
     "diplomacy": "外交"
   },
+  "adventure": {
+    "placeholder-collapsed-tunnel": {
+      "title": "【仮】崩れたトンネル",
+      "body": "前方のトンネルが瓦礫でふさがっている。",
+      "options": {
+        "dig-through": {
+          "label": "掘り進む",
+          "success": "瓦礫を取り除いた。",
+          "failure": "瓦礫はびくともしない。"
+        },
+        "go-around": {
+          "label": "回り道をする",
+          "success": "遠回りをした。"
+        }
+      }
+    },
+    "placeholder-toll-bridge": {
+      "title": "【仮】通行料の橋",
+      "body": "トロールが橋の通行料を要求している。",
+      "options": {
+        "talk-your-way": {
+          "label": "言いくるめて渡る",
+          "success": "トロールは通してくれた。",
+          "failure": "トロールは聞く耳を持たない。"
+        },
+        "force-across": {
+          "label": "力ずくで渡る",
+          "success": "トロールを押しのけた。",
+          "failure": "トロールに押し返された。"
+        },
+        "sneak-across": {
+          "label": "こっそり渡る",
+          "success": "誰にも気づかれなかった。",
+          "failure": "見つかってしまった。"
+        }
+      }
+    }
+  },
   "characterName": {
     "borin": "ボリン",
     "ogden": "オグデン",

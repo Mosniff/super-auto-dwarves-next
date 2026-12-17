@@ -80,6 +80,44 @@
     "mining": "Mining",
     "diplomacy": "Diplomacy"
   },
+  "adventure": {
+    "placeholder-collapsed-tunnel": {
+      "title": "[Placeholder] A collapsed tunnel",
+      "body": "Rubble blocks the tunnel ahead.",
+      "options": {
+        "dig-through": {
+          "label": "Dig through",
+          "success": "You clear the rubble.",
+          "failure": "The rubble won't budge."
+        },
+        "go-around": {
+          "label": "Go around",
+          "success": "You take the long way round."
+        }
+      }
+    },
+    "placeholder-toll-bridge": {
+      "title": "[Placeholder] A toll bridge",
+      "body": "A troll demands a toll to cross its bridge.",
+      "options": {
+        "talk-your-way": {
+          "label": "Talk your way across",
+          "success": "The troll waves you through.",
+          "failure": "The troll isn't listening."
+        },
+        "force-across": {
+          "label": "Force your way across",
+          "success": "You shove past the troll.",
+          "failure": "The troll shoves back."
+        },
+        "sneak-across": {
+          "label": "Sneak across",
+          "success": "Nobody notices you.",
+          "failure": "You're spotted."
+        }
+      }
+    }
+  },
   "characterName": {
     "borin": "Borin",
     "ogden": "Ogden",
