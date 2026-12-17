@@ -11,35 +11,33 @@ import type {
   AdventureEnemyTarget,
   AdventureOption,
   AdventureOutcome,
-  AdventureStat,
 } from "./adventureEvents";
 import type { AdventureOptionRoll } from "./adventureOdds";
 
 // Applying an adventure option's outcomes (Phase 17). Pure: the state in,
 // the next state and a report out. The server applies them when the player
 // chooses; the screen shows the report.
+//
+// The expedition roster (the human's design): at camp -> adventure the
+// camp roster is copied, and the adventure and the coming battle use the
+// copy, which the next camp discards. So damage, healing and buffs or
+// curses change only the copy; experience, being permanent, changes both.
 
-// A battle effect the adventure leaves for the coming battle. A player
-// stat change names the dwarf it was resolved to; enemy damage keeps its
-// target, resolved at the start of the battle (the enemies don't exist
-// yet).
-export type AdventureBattleModifier =
-  | {
-      modifierKind: "playerStat";
-      characterId: string;
-      stat: AdventureStat;
-      amount: number;
-    }
-  | {
-      modifierKind: "enemyDamage";
-      target: AdventureEnemyTarget;
-      amount: number;
-    };
+// An effect the adventure leaves for the start of the coming battle. Only
+// enemy damage: the enemies don't exist until then, so its target is
+// resolved at the start of the battle.
+export interface AdventureBattleModifier {
+  modifierKind: "enemyDamage";
+  target: AdventureEnemyTarget;
+  amount: number;
+}
 
-// The part of the run an adventure's outcomes change. pendingGold may go
-// below 0: it is added to the next camp's starting gold, which can't.
+// The part of the run an adventure's outcomes change. Both rosters have the
+// same dwarves in the same slots. pendingGold may go below 0: it is added
+// to the next camp's starting gold, which can't.
 export interface AdventureOutcomeState {
   campRoster: CampRoster;
+  expeditionRoster: CampRoster;
   pendingGold: number;
   enemyPointsChange: number;
   battleModifiers: readonly AdventureBattleModifier[];
@@ -53,7 +51,8 @@ export interface AdventureOutcomeReport {
   affectedCharacterIds: string[];
 }
 
-// Downed (for the coming battle) is hp 0; the next camp heals.
+// Downed (for the coming battle) is hp 0 in the expedition roster; the next
+// camp discards the copy.
 export function isCharacterDowned(character: Character): boolean {
   return character.hp <= 0;
 }
@@ -84,14 +83,15 @@ interface StandingDwarf {
   character: Character;
 }
 
-// The standing dwarves the target lands on, front first.
+// The standing dwarves of the expedition roster the target lands on, front
+// first.
 function resolveDwarfTarget(
-  campRoster: CampRoster,
+  expeditionRoster: CampRoster,
   target: AdventureDwarfTarget,
   chooseRandomIndex: ChooseRandomIndex,
   findAbility: (character: Character) => CharacterAbility | undefined,
 ): StandingDwarf[] {
-  const standingDwarves = campRoster.flatMap(
+  const standingDwarves = expeditionRoster.flatMap(
     (character, slotIndex): StandingDwarf[] =>
       character !== null && !isCharacterDowned(character)
         ? [{ slotIndex, character }]
@@ -130,6 +130,57 @@ function resolveDwarfTarget(
       const unreachableTarget: never = target;
       throw new Error(
         `Unknown adventure dwarf target: ${(unreachableTarget as AdventureDwarfTarget).kind}`,
+      );
+    }
+  }
+}
+
+type AdventureDwarfOutcome = Extract<
+  AdventureOutcome,
+  { target: AdventureDwarfTarget }
+>;
+
+// What one dwarf outcome does to a dwarf of the expedition roster.
+function expeditionCharacterAfterOutcome(
+  character: Character,
+  outcome: AdventureDwarfOutcome,
+  findAbility: (character: Character) => CharacterAbility | undefined,
+): Character {
+  switch (outcome.kind) {
+    case "experience":
+      return gainExperience(character, outcome.amount, findAbility);
+    case "damage":
+      // armour takes the hit first, as in battle: it breaks and the rest
+      // of the hit is lost
+      return character.armour > 0
+        ? {
+            ...character,
+            armour: Math.max(0, character.armour - outcome.amount),
+          }
+        : { ...character, hp: Math.max(0, character.hp - outcome.amount) };
+    case "heal":
+      return {
+        ...character,
+        hp: Math.min(character.maxHp, character.hp + outcome.amount),
+      };
+    case "battleStat":
+      if (outcome.stat === "hp") {
+        return outcome.amount > 0
+          ? {
+              ...character,
+              hp: character.hp + outcome.amount,
+              maxHp: character.maxHp + outcome.amount,
+            }
+          : { ...character, hp: Math.max(0, character.hp + outcome.amount) };
+      }
+      return {
+        ...character,
+        [outcome.stat]: Math.max(0, character[outcome.stat] + outcome.amount),
+      };
+    default: {
+      const unreachableOutcome: never = outcome;
+      throw new Error(
+        `Unknown adventure dwarf outcome: ${(unreachableOutcome as AdventureOutcome).kind}`,
       );
     }
   }
@@ -187,58 +238,52 @@ export function applyAdventureOutcomes(
       case "heal":
       case "battleStat": {
         const targetedDwarves = resolveDwarfTarget(
-          currentOutcomeState.campRoster,
+          currentOutcomeState.expeditionRoster,
           outcome.target,
           chooseRandomIndex,
           findAbility,
         );
-        const affectedCharacterIds = targetedDwarves.map(
-          (targetedDwarf) => targetedDwarf.character.id,
-        );
+        const nextExpeditionRoster = [...currentOutcomeState.expeditionRoster];
+        const nextCampRoster = [...currentOutcomeState.campRoster];
 
-        if (outcome.kind === "battleStat") {
-          currentOutcomeState = {
-            ...currentOutcomeState,
-            battleModifiers: [
-              ...currentOutcomeState.battleModifiers,
-              ...affectedCharacterIds.map(
-                (characterId): AdventureBattleModifier => ({
-                  modifierKind: "playerStat",
-                  characterId,
-                  stat: outcome.stat,
-                  amount: outcome.amount,
-                }),
-              ),
-            ],
-          };
-        } else {
-          const nextCampRoster = [...currentOutcomeState.campRoster];
-          for (const { slotIndex, character } of targetedDwarves) {
-            if (outcome.kind === "experience") {
-              nextCampRoster[slotIndex] = gainExperience(
-                character,
-                outcome.amount,
-                findAbility,
+        for (const { slotIndex, character } of targetedDwarves) {
+          nextExpeditionRoster[slotIndex] = expeditionCharacterAfterOutcome(
+            character,
+            outcome,
+            findAbility,
+          );
+
+          // Experience is permanent: the camp roster's dwarf in the same
+          // slot gains it too.
+          if (outcome.kind === "experience") {
+            const campCharacter = currentOutcomeState.campRoster[slotIndex];
+            if (campCharacter === null || campCharacter.id !== character.id) {
+              throw new Error(
+                `The camp and expedition rosters differ at slot ${slotIndex}.`,
               );
-            } else if (outcome.kind === "damage") {
-              nextCampRoster[slotIndex] = {
-                ...character,
-                hp: Math.max(0, character.hp - outcome.amount),
-              };
-            } else {
-              nextCampRoster[slotIndex] = {
-                ...character,
-                hp: Math.min(character.maxHp, character.hp + outcome.amount),
-              };
             }
+            nextCampRoster[slotIndex] = gainExperience(
+              campCharacter,
+              outcome.amount,
+              findAbility,
+            );
           }
-          currentOutcomeState = {
-            ...currentOutcomeState,
-            campRoster: nextCampRoster,
-          };
         }
 
-        outcomeReports.push({ outcome, affectedCharacterIds });
+        currentOutcomeState = {
+          ...currentOutcomeState,
+          campRoster:
+            outcome.kind === "experience"
+              ? nextCampRoster
+              : currentOutcomeState.campRoster,
+          expeditionRoster: nextExpeditionRoster,
+        };
+        outcomeReports.push({
+          outcome,
+          affectedCharacterIds: targetedDwarves.map(
+            (targetedDwarf) => targetedDwarf.character.id,
+          ),
+        });
         break;
       }
       default: {

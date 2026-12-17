@@ -42,12 +42,14 @@ const corra = buildTestCharacter({
   skills: { mining: 2 },
 });
 
+// deliberate test-helper rewrite: the state gains the expedition roster, a copy of the camp roster unless a test overrides it (before: campRoster only; after: campRoster and expeditionRoster, both the given roster by default) — Phase 17 A3c (the expedition roster)
 function buildOutcomeState(
   campRoster: CampRoster,
   overrides: Partial<AdventureOutcomeState> = {},
 ): AdventureOutcomeState {
   return {
     campRoster,
+    expeditionRoster: campRoster,
     pendingGold: 0,
     enemyPointsChange: 0,
     battleModifiers: [],
@@ -107,63 +109,117 @@ describe("adventureOutcomesForRoll", () => {
 });
 
 describe("applyAdventureOutcomes", () => {
-  it("AO3: experience goes through gainExperience (+1 attack, +1 max hp, +1 hp per point) to the front dwarf", () => {
+  // deliberate assertion rewrite: experience is permanent, so it lands on both rosters; the copy keeps its damage (before: the camp roster's front dwarf only; after: the expedition roster's front dwarf and the same dwarf in the camp roster) — Phase 17 A3c (the expedition roster)
+  it("AO3: experience goes through gainExperience on both the expedition roster and the camp roster", () => {
+    const woundedAlda = { ...alda, hp: 3 };
+
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState(partyOfThree),
+      buildOutcomeState(partyOfThree, {
+        expeditionRoster: [null, woundedAlda, null, brann, corra, null, null],
+      }),
       [{ kind: "experience", target: { kind: "frontDwarf" }, amount: 2 }],
       neverChooseRandomIndex,
       noAbility,
     );
 
-    const nextAlda = characterInRoster(nextOutcomeState.campRoster, "alda");
+    function summary(campRoster: CampRoster) {
+      const character = characterInRoster(campRoster, "alda");
+      return [
+        character?.experience,
+        character?.attack,
+        character?.hp,
+        character?.maxHp,
+      ];
+    }
+
     expect({
-      experience: nextAlda?.experience,
-      attack: nextAlda?.attack,
-      hp: nextAlda?.hp,
-      maxHp: nextAlda?.maxHp,
+      expedition: summary(nextOutcomeState.expeditionRoster),
+      camp: summary(nextOutcomeState.campRoster),
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
     }).toEqual({
-      experience: 2,
-      attack: 6,
-      hp: 9,
-      maxHp: 9,
+      expedition: [2, 6, 5, 9],
+      camp: [2, 6, 9, 9],
       affected: [["alda"]],
     });
   });
 
-  it("AO4: damage stops at 0 hp (downed), ignores armour, and a later front-dwarf outcome skips the downed dwarf", () => {
+  // deliberate assertion rewrite: damage now lands on the expedition roster, and the downed dwarf is an unarmoured one, since armour absorbs adventure damage (before: Alda, armour 1, downed by 10 damage in the camp roster; after: Corra, armour 0, downed in the copy, the camp roster unchanged) — Phase 17 A3c (the expedition roster)
+  it("AO4: damage takes an unarmoured dwarf down to 0 hp (downed) in the copy only, and a later front-dwarf outcome skips it", () => {
+    const corraInFront: CampRoster = [
+      corra,
+      brann,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ];
     const outcomes: AdventureOutcome[] = [
       { kind: "damage", target: { kind: "frontDwarf" }, amount: 10 },
-      { kind: "damage", target: { kind: "frontDwarf" }, amount: 2 },
+      { kind: "damage", target: { kind: "frontDwarf" }, amount: 1 },
     ];
 
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState(partyOfThree),
+      buildOutcomeState(corraInFront),
       outcomes,
       neverChooseRandomIndex,
       noAbility,
     );
 
     expect({
-      aldaHp: characterInRoster(nextOutcomeState.campRoster, "alda")?.hp,
-      brannHp: characterInRoster(nextOutcomeState.campRoster, "brann")?.hp,
-      brannArmour: characterInRoster(nextOutcomeState.campRoster, "brann")
-        ?.armour,
+      corraHp: characterInRoster(nextOutcomeState.expeditionRoster, "corra")
+        ?.hp,
+      campRosterUnchanged: nextOutcomeState.campRoster === corraInFront,
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
     }).toEqual({
-      aldaHp: 0,
-      brannHp: 3,
-      brannArmour: 3,
-      affected: [["alda"], ["brann"]],
+      corraHp: 0,
+      campRosterUnchanged: true,
+      affected: [["corra"], ["brann"]],
     });
   });
 
-  it("AO5: a random dwarf is picked among the standing dwarves only, front first, gaps and downed skipped", () => {
+  it("AO13: armour takes adventure damage first, as in battle: it breaks and the rest of the hit is lost", () => {
+    // Brann has armour 3 and 5 hp; Alda armour 1 and 7 hp
+    const { nextOutcomeState } = applyAdventureOutcomes(
+      buildOutcomeState([brann, alda, null, null, null, null, null]),
+      [
+        { kind: "damage", target: { kind: "frontDwarf" }, amount: 2 },
+        {
+          kind: "damage",
+          target: {
+            kind: "bestDwarf",
+            property: { kind: "stat", stat: "hp" },
+          },
+          amount: 5,
+        },
+      ],
+      neverChooseRandomIndex,
+      noAbility,
+    );
+
+    expect(
+      ["brann", "alda"].map((characterId) => {
+        const character = characterInRoster(
+          nextOutcomeState.expeditionRoster,
+          characterId,
+        );
+        return [character?.armour, character?.hp];
+      }),
+    ).toEqual([
+      [1, 5],
+      [0, 7],
+    ]);
+  });
+
+  // deliberate assertion rewrite: the downed dwarf is downed in the expedition roster, which is what targeting reads (before: a downed Alda in the only roster; after: a downed Alda in the copy, the camp roster's Alda unhurt) — Phase 17 A3c (the expedition roster)
+  it("AO5: a random dwarf is picked among the copy's standing dwarves only, front first, gaps and downed skipped", () => {
     const downedAlda = { ...alda, hp: 0 };
     const chooseRandomIndex = vi.fn(() => 1);
 
     const { outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState([null, downedAlda, null, brann, corra, null, null]),
+      buildOutcomeState(partyOfThree, {
+        expeditionRoster: [null, downedAlda, null, brann, corra, null, null],
+      }),
       [{ kind: "damage", target: { kind: "randomDwarf" }, amount: 1 }],
       chooseRandomIndex,
       noAbility,
@@ -175,8 +231,10 @@ describe("applyAdventureOutcomes", () => {
     }).toEqual({ randomCallArguments: [[2]], affected: [["corra"]] });
   });
 
-  it("AO6: with nobody standing, a dwarf outcome does nothing and uses no randomness", () => {
-    const downedParty: CampRoster = [
+  // deliberate assertion rewrite: nobody is standing in the expedition roster, and both rosters stay as they were (before: the one roster unchanged; after: the copy and the camp roster unchanged) — Phase 17 A3c (the expedition roster)
+  it("AO6: with nobody standing in the copy, a dwarf outcome does nothing and uses no randomness", () => {
+    const campParty: CampRoster = [alda, null, null, null, null, null, null];
+    const downedExpedition: CampRoster = [
       { ...alda, hp: 0 },
       null,
       null,
@@ -187,23 +245,31 @@ describe("applyAdventureOutcomes", () => {
     ];
 
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState(downedParty),
+      buildOutcomeState(campParty, { expeditionRoster: downedExpedition }),
       [{ kind: "experience", target: { kind: "randomDwarf" }, amount: 1 }],
       neverChooseRandomIndex,
       noAbility,
     );
 
     expect({
-      unchangedRoster: nextOutcomeState.campRoster,
+      expeditionRoster: nextOutcomeState.expeditionRoster,
+      campRoster: nextOutcomeState.campRoster,
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
-    }).toEqual({ unchangedRoster: downedParty, affected: [[]] });
+    }).toEqual({
+      expeditionRoster: downedExpedition,
+      campRoster: campParty,
+      affected: [[]],
+    });
   });
 
-  it("AO7: the whole party is every standing dwarf, each getting the full amount", () => {
+  // deliberate assertion rewrite: armour now absorbs the hit, and the result is read from the copy (before: hps [5, 0, 2] in the one roster; after: hps [7, 0, 2] in the copy, Alda's armour 1 breaking instead) — Phase 17 A3c (the expedition roster)
+  it("AO7: the whole party is every standing dwarf of the copy, each getting the full amount", () => {
     const downedBrann = { ...brann, hp: 0 };
 
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState([null, alda, null, downedBrann, corra, null, null]),
+      buildOutcomeState(partyOfThree, {
+        expeditionRoster: [null, alda, null, downedBrann, corra, null, null],
+      }),
       [{ kind: "damage", target: { kind: "wholeParty" }, amount: 2 }],
       neverChooseRandomIndex,
       noAbility,
@@ -212,10 +278,16 @@ describe("applyAdventureOutcomes", () => {
     expect({
       hps: ["alda", "brann", "corra"].map(
         (characterId) =>
-          characterInRoster(nextOutcomeState.campRoster, characterId)?.hp,
+          characterInRoster(nextOutcomeState.expeditionRoster, characterId)?.hp,
       ),
+      aldaArmour: characterInRoster(nextOutcomeState.expeditionRoster, "alda")
+        ?.armour,
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
-    }).toEqual({ hps: [5, 0, 2], affected: [["alda", "corra"]] });
+    }).toEqual({
+      hps: [7, 0, 2],
+      aldaArmour: 0,
+      affected: [["alda", "corra"]],
+    });
   });
 
   it("AO8: the best dwarf at a skill (passives included) or a stat wins, ties going to the one nearer the front", () => {
@@ -267,7 +339,8 @@ describe("applyAdventureOutcomes", () => {
     ]).toEqual([[["brann"]], [["alda"]], [["corra"]]]);
   });
 
-  it("AO9: heal restores hp up to max hp", () => {
+  // deliberate assertion rewrite: healing lands on the expedition roster (before: read from the one roster; after: read from the copy) — Phase 17 A3c (the expedition roster)
+  it("AO9: heal restores hp up to max hp, in the copy", () => {
     const woundedAlda = { ...alda, hp: 2 };
     const woundedBrann = { ...brann, hp: 4 };
 
@@ -287,8 +360,8 @@ describe("applyAdventureOutcomes", () => {
     );
 
     expect([
-      characterInRoster(nextOutcomeState.campRoster, "alda")?.hp,
-      characterInRoster(nextOutcomeState.campRoster, "brann")?.hp,
+      characterInRoster(nextOutcomeState.expeditionRoster, "alda")?.hp,
+      characterInRoster(nextOutcomeState.expeditionRoster, "brann")?.hp,
     ]).toEqual([5, 5]);
   });
 
@@ -310,7 +383,8 @@ describe("applyAdventureOutcomes", () => {
     }).toEqual({ pendingGold: -2, enemyPointsChange: -2 });
   });
 
-  it("AO11: battle stats become per-dwarf modifiers and enemy damage keeps its target, after any existing modifiers", () => {
+  // deliberate assertion rewrite: a battle stat change is now made directly on the expedition roster, and the modifier list keeps only enemy damage (before: per-dwarf playerStat modifiers; after: the copy's armour lowered, stopping at 0, and only enemyDamage modifiers) — Phase 17 A3c (the expedition roster)
+  it("AO11: a battle stat change is made on the copy (attack and armour stop at 0); enemy damage is kept as a modifier with its target, after any existing ones", () => {
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
       buildOutcomeState(partyOfThree, {
         battleModifiers: [
@@ -339,10 +413,16 @@ describe("applyAdventureOutcomes", () => {
     );
 
     expect({
+      armours: ["alda", "brann", "corra"].map(
+        (characterId) =>
+          characterInRoster(nextOutcomeState.expeditionRoster, characterId)
+            ?.armour,
+      ),
       battleModifiers: nextOutcomeState.battleModifiers,
-      rosterUnchanged: nextOutcomeState.campRoster === partyOfThree,
+      campRosterUnchanged: nextOutcomeState.campRoster === partyOfThree,
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
     }).toEqual({
+      armours: [0, 2, 0],
       battleModifiers: [
         {
           modifierKind: "enemyDamage",
@@ -350,34 +430,83 @@ describe("applyAdventureOutcomes", () => {
           amount: 1,
         },
         {
-          modifierKind: "playerStat",
-          characterId: "alda",
-          stat: "armour",
-          amount: -1,
-        },
-        {
-          modifierKind: "playerStat",
-          characterId: "brann",
-          stat: "armour",
-          amount: -1,
-        },
-        {
-          modifierKind: "playerStat",
-          characterId: "corra",
-          stat: "armour",
-          amount: -1,
-        },
-        {
           modifierKind: "enemyDamage",
           target: { kind: "randomEnemy" },
           amount: 2,
         },
       ],
-      rosterUnchanged: true,
+      campRosterUnchanged: true,
       affected: [["alda", "brann", "corra"], []],
     });
   });
 
+  it("AO14: an hp buff raises hp and max hp; an hp curse lowers hp only, stopping at 0, past armour; an attack curse stops at 0", () => {
+    const { nextOutcomeState } = applyAdventureOutcomes(
+      buildOutcomeState([alda, brann, corra, null, null, null, null]),
+      [
+        {
+          kind: "battleStat",
+          target: { kind: "frontDwarf" },
+          stat: "hp",
+          amount: 2,
+        },
+        {
+          kind: "battleStat",
+          target: {
+            kind: "bestDwarf",
+            property: { kind: "stat", stat: "armour" },
+          },
+          stat: "hp",
+          amount: -9,
+        },
+        {
+          kind: "battleStat",
+          target: {
+            kind: "bestDwarf",
+            property: { kind: "stat", stat: "attack" },
+          },
+          stat: "attack",
+          amount: -10,
+        },
+      ],
+      neverChooseRandomIndex,
+      noAbility,
+    );
+
+    expect(
+      ["alda", "brann", "corra"].map((characterId) => {
+        const character = characterInRoster(
+          nextOutcomeState.expeditionRoster,
+          characterId,
+        );
+        return [
+          character?.hp,
+          character?.maxHp,
+          character?.armour,
+          character?.attack,
+        ];
+      }),
+    ).toEqual([
+      [9, 9, 1, 4],
+      [0, 5, 3, 2],
+      [4, 4, 0, 0],
+    ]);
+  });
+
+  it("AO15: experience throws if the two rosters hold different dwarves in the targeted slot (a programmer error)", () => {
+    expect(() =>
+      applyAdventureOutcomes(
+        buildOutcomeState([brann, null, null, null, null, null, null], {
+          expeditionRoster: [alda, null, null, null, null, null, null],
+        }),
+        [{ kind: "experience", target: { kind: "frontDwarf" }, amount: 1 }],
+        neverChooseRandomIndex,
+        noAbility,
+      ),
+    ).toThrow();
+  });
+
+  // deliberate assertion rewrite: both rosters are checked for being left unchanged (before: the camp roster only; after: the camp roster and the expedition roster) — Phase 17 A3c (the expedition roster)
   it("AO12: the state passed in is not changed", () => {
     const outcomeState = buildOutcomeState(partyOfThree);
     const rosterSnapshot = JSON.stringify(partyOfThree);
@@ -387,6 +516,12 @@ describe("applyAdventureOutcomes", () => {
       [
         { kind: "damage", target: { kind: "wholeParty" }, amount: 1 },
         { kind: "experience", target: { kind: "frontDwarf" }, amount: 1 },
+        {
+          kind: "battleStat",
+          target: { kind: "wholeParty" },
+          stat: "attack",
+          amount: 1,
+        },
         { kind: "gold", amount: 3 },
         { kind: "enemyDamage", target: { kind: "frontEnemy" }, amount: 1 },
       ],
@@ -395,9 +530,15 @@ describe("applyAdventureOutcomes", () => {
     );
 
     expect({
-      roster: JSON.stringify(outcomeState.campRoster),
+      campRoster: JSON.stringify(outcomeState.campRoster),
+      expeditionRoster: JSON.stringify(outcomeState.expeditionRoster),
       pendingGold: outcomeState.pendingGold,
       battleModifiers: outcomeState.battleModifiers,
-    }).toEqual({ roster: rosterSnapshot, pendingGold: 0, battleModifiers: [] });
+    }).toEqual({
+      campRoster: rosterSnapshot,
+      expeditionRoster: rosterSnapshot,
+      pendingGold: 0,
+      battleModifiers: [],
+    });
   });
 });

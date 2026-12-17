@@ -45,8 +45,8 @@ export interface AdventureOptionCheck {
   readonly bonuses: readonly AdventureCheckBonus[];
 }
 
-// Who a dwarf outcome lands on (the human's list). Only standing dwarves
-// (hp above 0) are ever targeted: a dwarf downed by an earlier outcome of
+// Who a dwarf outcome lands on (the human's list). Only dwarves standing
+// in the expedition roster (hp above 0) are ever targeted: a dwarf downed by an earlier outcome of
 // the same option is skipped, and with nobody standing the outcome does
 // nothing. Targets are resolved when the player chooses, from the
 // adventure's seed.
@@ -77,7 +77,8 @@ export type AdventureEnemyTarget =
 // for experience, damage, heal and enemyDamage; non-zero (either sign) for
 // gold, battleStat and enemyPoints.
 export type AdventureOutcome =
-  // experience through gainExperience (stats and abilities as in camp)
+  // experience through gainExperience (stats and abilities as in camp).
+  // Permanent: it lands on both the camp roster and the expedition roster.
   | {
       readonly kind: "experience";
       readonly target: AdventureDwarfTarget;
@@ -85,20 +86,25 @@ export type AdventureOutcome =
     }
   // pending gold, added to (or taken from) the next camp's starting gold
   | { readonly kind: "gold"; readonly amount: number }
-  // hp lost now, stopping at 0; a dwarf at 0 hp is downed for the battle
-  // (armour plays no part: it's a battle stat). The next camp heals.
+  // a hit on the expedition roster. As in battle, armour takes it first:
+  // while armour is above 0 the hit only breaks armour (the rest is lost);
+  // otherwise hp drops, stopping at 0. A dwarf at 0 hp is downed and sits
+  // out the coming battle. The copy is discarded at the next camp.
   | {
       readonly kind: "damage";
       readonly target: AdventureDwarfTarget;
       readonly amount: number;
     }
-  // hp restored up to max hp (in the format; no launch event uses it)
+  // hp restored up to max hp on the expedition roster (in the format; no
+  // launch event uses it)
   | {
       readonly kind: "heal";
       readonly target: AdventureDwarfTarget;
       readonly amount: number;
     }
-  // a stat change for the coming battle only
+  // a stat change on the expedition roster, so it lasts for the coming
+  // battle only. Attack and armour stop at 0; +hp raises hp and max hp;
+  // -hp lowers hp only (armour plays no part), stopping at 0 (downed).
   | {
       readonly kind: "battleStat";
       readonly target: AdventureDwarfTarget;
