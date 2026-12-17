@@ -1,5 +1,6 @@
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { AdventureScreen } from "@/components/game/AdventureScreen";
 import { BattleScreen } from "@/components/game/BattleScreen";
 import { CampScreen } from "@/components/game/CampScreen";
 import { GameHeader } from "@/components/game/GameHeader";
@@ -15,6 +16,7 @@ import { battleCampRoster } from "@/lib/game/expedition";
 import {
   advanceGameAction,
   buyCharacterAction,
+  chooseAdventureOptionAction,
   endRunAction,
   mergeCharacterAction,
   repositionCharacterAction,
@@ -22,7 +24,8 @@ import {
 } from "../../gameActions";
 
 // Never signs anyone in. It renders whichever screen the saved phase
-// dictates — camp in campPhase, battle in battlePhase. The battle is
+// dictates — camp in campPhase, the adventure in adventurePhase (Phase 17),
+// battle in battlePhase. The battle is
 // resolved here, on the server, from the saved camp roster against the
 // stored enemy encounter (Phase 13); it is deterministic, so a reload
 // replays the identical battle.
@@ -65,6 +68,35 @@ export default async function PlayPage() {
           repositionCharacterAction={repositionCharacterAction}
           mergeCharacterAction={mergeCharacterAction}
           sellCharacterAction={sellCharacterAction}
+        />
+      </GameScreen>
+    );
+  }
+
+  if (savedGame.gameState.phase === "adventurePhase") {
+    const expedition = savedGame.gameState.expedition;
+    if (expedition === null) {
+      // the loader's phase invariant makes this unreachable
+      throw new Error("An adventurePhase game must have an expedition.");
+    }
+
+    return (
+      <GameScreen
+        phase={savedGame.gameState.phase}
+        header={
+          <GameHeader
+            day={savedGame.gameState.day}
+            gamePhase={savedGame.gameState.phase}
+            advanceGameAction={advanceGameAction}
+          />
+        }
+      >
+        <AdventureScreen
+          expeditionRoster={expedition.expeditionRoster}
+          adventureEventId={expedition.adventureEventId}
+          resolution={expedition.resolution}
+          revision={savedGame.revision}
+          chooseAdventureOptionAction={chooseAdventureOptionAction}
         />
       </GameScreen>
     );

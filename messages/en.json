@@ -30,6 +30,8 @@
     "dayLabel": "Day {day}",
     "phaseCamp": "Shop",
     "phaseAdventure": "Adventure",
+    "adventureOptionChance": "{chancePercent}% chance",
+    "adventureRollResult": "Rolled {rolledValue}: {chancePercent} or less succeeds",
     "phaseBattle": "Battle",
     "deleteSaveTitle": "Delete this save?",
     "deleteSaveDescription": "This can't be undone.",

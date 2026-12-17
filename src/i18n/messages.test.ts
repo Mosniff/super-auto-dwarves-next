@@ -113,6 +113,9 @@ describe("locale message parity", () => {
     // deliberate test-data update: the adventure phase's heading and the camp pennant's new label (Phase 17)
     "phaseAdventure",
     "setOut",
+    // deliberate test-data update: the stand-in adventure screen's odds and roll texts (Phase 17 A5c)
+    "adventureOptionChance",
+    "adventureRollResult",
     "levelPill",
     "experienceBarMax",
     "experienceBarLabel",
