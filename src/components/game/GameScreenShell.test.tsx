@@ -170,4 +170,21 @@ describe("GameScreenShell", () => {
         }) !== null,
     }).toEqual({ hasPhaseBanner: false, hasBattleHeading: true });
   });
+
+  it("(h) adventure: the phase is the page heading (Phase 17)", () => {
+    render(
+      wrapWithMessages(
+        <GameScreenShell
+          gamePhase="adventurePhase"
+          playerBenchCharacters={sevenEmptySlots}
+        >
+          <p>Shell content</p>
+        </GameScreenShell>,
+      ),
+    );
+
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Adventure" }),
+    ).not.toBeNull();
+  });
 });

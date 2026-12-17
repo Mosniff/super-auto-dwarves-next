@@ -62,4 +62,20 @@ describe("SaveSlab", () => {
       screen.queryByRole("button", { name: "New game" }),
     ).not.toBeInTheDocument();
   });
+
+  it("(d) a saved game in its adventure is labelled Adventure (Phase 17)", () => {
+    renderWithMessages(
+      <SaveSlab
+        savedGameSummary={{
+          createdAt: new Date("2026-10-13T12:00:00.000Z"),
+          day: 2,
+          phase: "adventurePhase",
+        }}
+        createGameAction={async () => {}}
+        deleteGameAction={async () => {}}
+      />,
+    );
+
+    expect(screen.getByText(/Adventure/)).toBeInTheDocument();
+  });
 });

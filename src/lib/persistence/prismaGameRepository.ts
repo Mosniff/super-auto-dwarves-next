@@ -3,6 +3,7 @@ import { prismaClient } from "./prismaClient";
 import { GameAlreadyExistsError } from "./gameAlreadyExistsError";
 import type { GameRepository } from "./gameRepository";
 import type { EnemyEncounter } from "@/lib/game/enemyEncounter";
+import type { Expedition } from "@/lib/game/expedition";
 
 // A nullable JSON column can't take a plain null: Prisma needs DbNull to
 // write a database NULL. Otherwise the same cast as playerRoster below.
@@ -12,6 +13,15 @@ function toPersistedEnemyEncounter(
   return enemyEncounter === null
     ? Prisma.DbNull
     : (enemyEncounter as unknown as Prisma.InputJsonValue);
+}
+
+// The same for the nullable expedition column (Phase 17).
+function toPersistedExpedition(
+  expedition: Expedition | null,
+): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  return expedition === null
+    ? Prisma.DbNull
+    : (expedition as unknown as Prisma.InputJsonValue);
 }
 
 // The real GameRepository, backed by Prisma. Deliberately not unit-tested —
@@ -50,6 +60,10 @@ export const prismaGameRepository: GameRepository = {
       // Passed straight through, deliberately NOT cast — validation is
       // parsePersistedEnemyEncounter's job. A database NULL reads as null.
       persistedEnemyEncounter: gameRow.enemyEncounter,
+      // Passed straight through, deliberately NOT cast — validation is
+      // parsePersistedExpedition's job (Phase 17).
+      persistedExpedition: gameRow.expedition,
+      persistedSeenAdventureEventIds: gameRow.seenAdventureEventIds,
       revision: gameRow.revision,
       createdAt: gameRow.createdAt,
     };
@@ -78,6 +92,9 @@ export const prismaGameRepository: GameRepository = {
         characterShopSlots:
           nextGameState.characterShopSlots as unknown as Prisma.InputJsonValue,
         enemyEncounter: toPersistedEnemyEncounter(nextGameState.enemyEncounter),
+        expedition: toPersistedExpedition(nextGameState.expedition),
+        seenAdventureEventIds:
+          nextGameState.seenAdventureEventIds as unknown as Prisma.InputJsonValue,
         revision: { increment: 1 },
       },
     });
@@ -103,6 +120,9 @@ export const prismaGameRepository: GameRepository = {
           enemyEncounter: toPersistedEnemyEncounter(
             initialGameState.enemyEncounter,
           ),
+          expedition: toPersistedExpedition(initialGameState.expedition),
+          seenAdventureEventIds:
+            initialGameState.seenAdventureEventIds as unknown as Prisma.InputJsonValue,
         },
       });
     } catch (error) {

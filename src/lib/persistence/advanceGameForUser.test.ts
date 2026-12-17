@@ -12,6 +12,10 @@ import {
 } from "@/test/characterShopFixtures";
 import { buildTestCharacter } from "@/test/characterFixtures";
 import { buildTestEnemyEncounter } from "@/test/enemyEncounterFixtures";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
 
 // Arbitrary fixture value — starting gold is not yet specified.
 const FIXTURE_GOLD = 10;
@@ -76,6 +80,14 @@ const fixtureWinnableEnemyEncounter = buildTestEnemyEncounter({
   ],
 });
 
+// A resolved expedition over the fixture roster, for records past camp
+// (Phase 17).
+const fixtureResolvedExpedition = buildTestExpedition({
+  expeditionRoster: fixtureCampRoster,
+  resolution: buildTestAdventureResolution(),
+});
+
+// deliberate test-helper rewrite: records past camp carry the day's expedition, resolved, over the fixture roster (before: no expedition; after: persistedExpedition is fixtureResolvedExpedition in adventurePhase and battlePhase, null in campPhase) — Phase 17
 function buildFixtureLoadedGameRecord(
   phase: GamePhase,
   day: number,
@@ -90,13 +102,15 @@ function buildFixtureLoadedGameRecord(
     persistedCharacterShopSlots: buildFixtureCharacterShopSlots(),
     persistedEnemyEncounter:
       phase === "battlePhase" ? fixtureWinnableEnemyEncounter : null,
+    persistedExpedition: phase === "campPhase" ? null : fixtureResolvedExpedition,
     revision: 5,
     createdAt: new Date("2026-10-13T00:00:00.000Z"),
   };
 }
 
 describe("advanceGameForUser", () => {
-  it("saves the game in battlePhase with the day unchanged when it was in campPhase", async () => {
+  // deliberate assertion rewrite: camp now leads to the adventure (before: "saves the game in battlePhase…", phase "battlePhase"; after: "saves the game in adventurePhase…", phase "adventurePhase") — Phase 17
+  it("saves the game in adventurePhase with the day unchanged when it was in campPhase", async () => {
     const { gameRepository, recordedSaveGameStateCalls } =
       buildFakeGameRepository(buildFixtureLoadedGameRecord("campPhase", 1));
 
@@ -105,7 +119,7 @@ describe("advanceGameForUser", () => {
     expect(recordedSaveGameStateCalls).toHaveLength(1);
     expect(recordedSaveGameStateCalls[0].gameId).toBe("fixture-game-1");
     expect(recordedSaveGameStateCalls[0].nextGameState.phase).toBe(
-      "battlePhase",
+      "adventurePhase",
     );
     expect(recordedSaveGameStateCalls[0].nextGameState.day).toBe(1);
   });
@@ -210,6 +224,7 @@ describe("advanceGameForUser", () => {
     expect(recordedSaveGameStateCalls).toHaveLength(0);
   });
 
+  // deliberate test-data update: the battle record carries its resolved expedition, which a battle must have (before: no expedition; after: persistedExpedition: fixtureResolvedExpedition) — Phase 17
   it("H1: re-rolls the shop, keeping the open-slot count, when returning to camp", async () => {
     const battlePhaseLoadedGameRecord: LoadedGameRecord = {
       gameId: "fixture-game-1",
@@ -229,6 +244,7 @@ describe("advanceGameForUser", () => {
       ],
       depth: 1,
       persistedEnemyEncounter: fixtureWinnableEnemyEncounter,
+      persistedExpedition: fixtureResolvedExpedition,
       revision: 5,
       createdAt: new Date("2026-10-13T00:00:00.000Z"),
     };
@@ -293,9 +309,12 @@ describe("advanceGameForUser", () => {
     ).toEqual([]);
   });
 
-  it("AF1: entering battle saves the encounter from the given creator", async () => {
+  // deliberate assertion rewrite: the battle is now entered from the adventure, so the record and the expected phase are adventurePhase (before: from campPhase; after: from a resolved adventurePhase) — Phase 17
+  it("AF1: entering battle (from a resolved adventure) saves the encounter from the given creator", async () => {
     const { gameRepository, recordedSaveGameStateCalls } =
-      buildFakeGameRepository(buildFixtureLoadedGameRecord("campPhase", 1));
+      buildFakeGameRepository(
+        buildFixtureLoadedGameRecord("adventurePhase", 1),
+      );
     const createdEnemyEncounter = buildTestEnemyEncounter({
       enemyFactionId: "kobold",
       battleSeed: 99,
@@ -303,7 +322,7 @@ describe("advanceGameForUser", () => {
 
     await advanceGameForUser(
       "fixture-user-1",
-      "campPhase",
+      "adventurePhase",
       gameRepository,
       buildFixtureCharacterShopRollingSources().characterShopRollingSources,
       () => createdEnemyEncounter,
@@ -343,6 +362,7 @@ describe("advanceGameForUser", () => {
     expect(recordedSaveGameStateCalls).toEqual([]);
   });
 
+  // deliberate test-data update: the battle fights with the expedition roster, so the drawn roster goes into the expedition too (before: only persistedPlayerRoster; after: also persistedExpedition with the same roster) — Phase 17
   it("AF3: a drawn battle survives: advancing returns to camp", async () => {
     const drawnPlayerRoster: CampRoster = [
       buildTestCharacter({ id: "fixture-dwarf-1", attack: 5, hp: 5, maxHp: 5 }),
@@ -357,6 +377,10 @@ describe("advanceGameForUser", () => {
       buildFakeGameRepository({
         ...buildFixtureLoadedGameRecord("battlePhase", 1),
         persistedPlayerRoster: drawnPlayerRoster,
+        persistedExpedition: buildTestExpedition({
+          expeditionRoster: drawnPlayerRoster,
+          resolution: buildTestAdventureResolution(),
+        }),
         persistedEnemyEncounter: buildTestEnemyEncounter({
           enemyCharacters: [
             buildTestCharacter({
@@ -381,5 +405,60 @@ describe("advanceGameForUser", () => {
         (recordedCall) => recordedCall.nextGameState.phase,
       ),
     ).toEqual(["campPhase"]);
+  });
+
+  it("AF4: setting out saves the expedition from the given adventure start: a copy of the roster, the event, the seed and the seen list (Phase 17)", async () => {
+    const { gameRepository, recordedSaveGameStateCalls } =
+      buildFakeGameRepository(buildFixtureLoadedGameRecord("campPhase", 1));
+
+    await advanceGameForUser(
+      "fixture-user-1",
+      "campPhase",
+      gameRepository,
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+      undefined,
+      () => ({
+        adventureEventId: "placeholder-toll-bridge",
+        nextSeenAdventureEventIds: ["placeholder-toll-bridge"],
+        adventureSeed: 42,
+      }),
+    );
+
+    expect(
+      recordedSaveGameStateCalls.map((recordedCall) => ({
+        expedition: recordedCall.nextGameState.expedition,
+        seenAdventureEventIds: recordedCall.nextGameState.seenAdventureEventIds,
+      })),
+    ).toEqual([
+      {
+        expedition: buildTestExpedition({
+          expeditionRoster: fixtureCampRoster,
+          adventureEventId: "placeholder-toll-bridge",
+          adventureSeed: 42,
+        }),
+        seenAdventureEventIds: ["placeholder-toll-bridge"],
+      },
+    ]);
+  });
+
+  it("AF5: an advance out of an adventure with no option chosen is ignored, saving nothing (Phase 17)", async () => {
+    const { gameRepository, recordedSaveGameStateCalls } =
+      buildFakeGameRepository({
+        ...buildFixtureLoadedGameRecord("adventurePhase", 1),
+        persistedExpedition: buildTestExpedition({
+          expeditionRoster: fixtureCampRoster,
+        }),
+      });
+
+    await expect(
+      advanceGameForUser(
+        "fixture-user-1",
+        "adventurePhase",
+        gameRepository,
+        buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(recordedSaveGameStateCalls).toEqual([]);
   });
 });

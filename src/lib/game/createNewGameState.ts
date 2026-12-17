@@ -29,5 +29,8 @@ export function createNewGameState(
       characterShopRollingSources.chooseRandomIndex,
     ),
     enemyEncounter: null,
+    // no expedition in camp, and nothing seen yet (Phase 17)
+    expedition: null,
+    seenAdventureEventIds: [],
   };
 }

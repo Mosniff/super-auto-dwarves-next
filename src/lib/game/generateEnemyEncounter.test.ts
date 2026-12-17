@@ -3,7 +3,12 @@ import { createEmptyCampRoster } from "./campRoster";
 import type { GameState } from "./types";
 import { buildFixtureCharacterShopSlots } from "@/test/characterShopFixtures";
 import { generateEnemyEncounter } from "./generateEnemyEncounter";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
 
+// deliberate test-helper rewrite: the state gains no expedition and an empty seen list (before: neither field; after: expedition: null, seenAdventureEventIds: []) — Phase 17
 function buildCampGameState(day: number, depth: number): GameState {
   return {
     playerRoster: createEmptyCampRoster(),
@@ -13,6 +18,8 @@ function buildCampGameState(day: number, depth: number): GameState {
     phase: "campPhase",
     characterShopSlots: buildFixtureCharacterShopSlots(),
     enemyEncounter: null,
+    expedition: null,
+    seenAdventureEventIds: [],
   };
 }
 
@@ -88,6 +95,29 @@ describe("generateEnemyEncounter", () => {
       "kobold-runt",
       "kobold-runt",
       "kobold-runt",
+    ]);
+  });
+
+  it("GN3: the adventure's enemy-points change adds to day × depth, and the points never go below 0 (Phase 17)", () => {
+    function runtCountWithPointsChange(enemyPointsChange: number): number {
+      return generateEnemyEncounter(
+        {
+          ...buildCampGameState(3, 2),
+          phase: "adventurePhase",
+          expedition: buildTestExpedition({
+            enemyPointsChange,
+            resolution: buildTestAdventureResolution(),
+          }),
+        },
+        () => 0,
+        1,
+      ).enemyCharacters.length;
+    }
+
+    // 6 points minus 2 is four runts; minus 20 is 0 points, which still
+    // gets the one free runt (the existing empty-encounter rule)
+    expect([runtCountWithPointsChange(-2), runtCountWithPointsChange(-20)]).toEqual([
+      4, 1,
     ]);
   });
 });

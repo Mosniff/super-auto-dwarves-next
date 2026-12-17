@@ -14,6 +14,12 @@ import {
 import { buildTestCharacter } from "@/test/characterFixtures";
 import { buildTestEnemyEncounter } from "@/test/enemyEncounterFixtures";
 import { buildPlaceholderEnemyEncounter } from "./dummyEnemyRoster";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
+import { chooseAdventureOption } from "./chooseAdventureOption";
+import { findAdventureEvent } from "./adventureEvents";
 
 // Arbitrary fixture value — starting gold is not yet specified.
 const FIXTURE_GOLD = 10;
@@ -35,12 +41,21 @@ function buildFixtureCampRoster(): CampRoster {
   return [fixtureCharacter, null, null, null, null, null, null];
 }
 
+// deliberate test-helper rewrite: the state gains the expedition (a resolved one over the fixture roster in adventurePhase and battlePhase, null in camp) and an empty seen list (before: neither; after: expedition by phase, seenAdventureEventIds: []) — Phase 17
 function buildFixtureGameState(
   phase: GamePhase,
   day: number,
   overrides: Partial<GameState> = {},
 ): GameState {
   return {
+    expedition:
+      phase === "campPhase"
+        ? null
+        : buildTestExpedition({
+            expeditionRoster: buildFixtureCampRoster(),
+            resolution: buildTestAdventureResolution(),
+          }),
+    seenAdventureEventIds: [],
     playerRoster: buildFixtureCampRoster(),
     gold: FIXTURE_GOLD,
     day,
@@ -53,7 +68,8 @@ function buildFixtureGameState(
 }
 
 describe("advanceGame", () => {
-  it("moves a campPhase game into battlePhase without changing the day", () => {
+  // deliberate assertion rewrite: camp now leads to the adventure (before: "…into battlePhase…", phase "battlePhase"; after: "…into adventurePhase…", phase "adventurePhase") — Phase 17
+  it("moves a campPhase game into adventurePhase without changing the day", () => {
     const campPhaseGameState = buildFixtureGameState("campPhase", 1);
 
     const nextGameState = advanceGame(
@@ -61,7 +77,7 @@ describe("advanceGame", () => {
       buildFixtureCharacterShopRollingSources().characterShopRollingSources,
     );
 
-    expect(nextGameState.phase).toBe("battlePhase");
+    expect(nextGameState.phase).toBe("adventurePhase");
     expect(nextGameState.day).toBe(1);
   });
 
@@ -144,28 +160,39 @@ describe("advanceGame", () => {
     expect(battlePhaseGameState).toEqual(battlePhaseGameStateClone);
   });
 
+  // deliberate assertion rewrite: a loop is now camp, adventure (choosing the stored event's first option), battle (before: four advances; after: per loop, an advance, a choice, then two advances) — Phase 17
   it("a new game advanced through two full loops ends in campPhase on day 3", () => {
-    const newGameState = buildFixtureGameState("campPhase", 1);
+    const shopSources =
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources;
 
-    const afterFirstAdvance = advanceGame(
-      newGameState,
-      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
-    );
-    const afterSecondAdvance = advanceGame(
-      afterFirstAdvance,
-      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
-    );
-    const afterThirdAdvance = advanceGame(
-      afterSecondAdvance,
-      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
-    );
-    const afterFourthAdvance = advanceGame(
-      afterThirdAdvance,
-      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+    function chooseFirstOption(adventureGameState: GameState): GameState {
+      const adventureEvent = findAdventureEvent(
+        adventureGameState.expedition?.adventureEventId ?? "",
+      );
+      const chooseResult = chooseAdventureOption(
+        adventureGameState,
+        adventureEvent?.options[0].optionId ?? "",
+      );
+      if (chooseResult.outcome !== "accepted") {
+        throw new Error("the fixture choice must be accepted");
+      }
+      return chooseResult.nextGameState;
+    }
+
+    function playOneLoop(campGameState: GameState): GameState {
+      const adventureGameState = advanceGame(campGameState, shopSources);
+      const battleGameState = advanceGame(
+        chooseFirstOption(adventureGameState),
+        shopSources,
+      );
+      return advanceGame(battleGameState, shopSources);
+    }
+
+    const afterTwoLoops = playOneLoop(
+      playOneLoop(buildFixtureGameState("campPhase", 1)),
     );
 
-    expect(afterFourthAdvance.phase).toBe("campPhase");
-    expect(afterFourthAdvance.day).toBe(3);
+    expect([afterTwoLoops.phase, afterTwoLoops.day]).toEqual(["campPhase", 3]);
   });
 
   it("A1: re-rolls the shop when returning to camp, keeping the open-slot count", () => {
@@ -331,8 +358,9 @@ describe("advanceGame", () => {
     }).toEqual({ intoBattle: 3, backToCamp: 4 });
   });
 
-  it("AG3: entering battle stores the encounter created from the state leaving camp", () => {
-    const campPhaseGameState = buildFixtureGameState("campPhase", 2, {
+  // deliberate assertion rewrite: the battle is now entered from the adventure, so the encounter comes from the state leaving the adventure (before: from a campPhase state; after: from a resolved adventurePhase state) — Phase 17
+  it("AG3: entering battle stores the encounter created from the state leaving the adventure", () => {
+    const adventurePhaseGameState = buildFixtureGameState("adventurePhase", 2, {
       depth: 2,
     });
     const createdEnemyEncounter = buildTestEnemyEncounter({
@@ -342,7 +370,7 @@ describe("advanceGame", () => {
     const receivedGameStates: GameState[] = [];
 
     const nextGameState = advanceGame(
-      campPhaseGameState,
+      adventurePhaseGameState,
       buildFixtureCharacterShopRollingSources().characterShopRollingSources,
       undefined,
       (enteringGameState) => {
@@ -356,7 +384,7 @@ describe("advanceGame", () => {
       receivedGameStates,
     }).toEqual({
       storedEnemyEncounter: createdEnemyEncounter,
-      receivedGameStates: [campPhaseGameState],
+      receivedGameStates: [adventurePhaseGameState],
     });
   });
 
@@ -378,14 +406,141 @@ describe("advanceGame", () => {
     expect(receivedGameStates).toEqual([]);
   });
 
+  // deliberate assertion rewrite: the battle is now entered from the adventure (before: advancing a campPhase state; after: advancing a resolved adventurePhase state) — Phase 17
   it("AG5: with no encounter creator, entering battle stores the seed-0 placeholder (the fixture default)", () => {
     const nextGameState = advanceGame(
-      buildFixtureGameState("campPhase", 1),
+      buildFixtureGameState("adventurePhase", 1),
       buildFixtureCharacterShopRollingSources().characterShopRollingSources,
     );
 
     expect(nextGameState.enemyEncounter).toEqual(
       buildPlaceholderEnemyEncounter(0),
     );
+  });
+
+  it("AV1: setting out starts the expedition from the adventure start: a copy of the camp roster, the event and seed, nothing pending, unresolved; the seen list is the start's (Phase 17)", () => {
+    const campPhaseGameState = buildFixtureGameState("campPhase", 1, {
+      seenAdventureEventIds: ["earlier-event"],
+    });
+    const receivedGameStates: GameState[] = [];
+
+    const nextGameState = advanceGame(
+      campPhaseGameState,
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+      undefined,
+      undefined,
+      (enteringGameState) => {
+        receivedGameStates.push(enteringGameState);
+        return {
+          adventureEventId: "placeholder-toll-bridge",
+          nextSeenAdventureEventIds: ["earlier-event", "placeholder-toll-bridge"],
+          adventureSeed: 42,
+        };
+      },
+    );
+
+    expect({
+      phase: nextGameState.phase,
+      expedition: nextGameState.expedition,
+      rosterIsACopy:
+        nextGameState.expedition?.expeditionRoster !==
+        campPhaseGameState.playerRoster,
+      seenAdventureEventIds: nextGameState.seenAdventureEventIds,
+      enemyEncounter: nextGameState.enemyEncounter,
+      receivedGameStates,
+    }).toEqual({
+      phase: "adventurePhase",
+      expedition: buildTestExpedition({
+        expeditionRoster: buildFixtureCampRoster(),
+        adventureEventId: "placeholder-toll-bridge",
+        adventureSeed: 42,
+      }),
+      rosterIsACopy: true,
+      seenAdventureEventIds: ["earlier-event", "placeholder-toll-bridge"],
+      enemyEncounter: null,
+      receivedGameStates: [campPhaseGameState],
+    });
+  });
+
+  it("AV2: with no adventure start, setting out picks with the fixture default (the first pick, seed 0)", () => {
+    const nextGameState = advanceGame(
+      buildFixtureGameState("campPhase", 1),
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+    );
+
+    expect({
+      adventureEventId: nextGameState.expedition?.adventureEventId,
+      adventureSeed: nextGameState.expedition?.adventureSeed,
+      seenAdventureEventIds: nextGameState.seenAdventureEventIds,
+    }).toEqual({
+      adventureEventId: "placeholder-collapsed-tunnel",
+      adventureSeed: 0,
+      seenAdventureEventIds: ["placeholder-collapsed-tunnel"],
+    });
+  });
+
+  it("AV3: leaving an adventure with no option chosen throws (the handler refuses it first)", () => {
+    expect(() =>
+      advanceGame(
+        buildFixtureGameState("adventurePhase", 1, {
+          expedition: buildTestExpedition({
+            expeditionRoster: buildFixtureCampRoster(),
+          }),
+        }),
+        buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+      ),
+    ).toThrow();
+  });
+
+  it("AV4: entering battle keeps the expedition", () => {
+    const adventurePhaseGameState = buildFixtureGameState("adventurePhase", 1);
+
+    const nextGameState = advanceGame(
+      adventurePhaseGameState,
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+    );
+
+    expect({
+      phase: nextGameState.phase,
+      expedition: nextGameState.expedition,
+    }).toEqual({
+      phase: "battlePhase",
+      expedition: adventurePhaseGameState.expedition,
+    });
+  });
+
+  it("AV5: returning to camp discards the expedition and adds its pending gold to the starting gold and camp-start gold, never below 0", () => {
+    function campGoldAfter(pendingGold: number): number {
+      return advanceGame(
+        buildFixtureGameState("battlePhase", 1, {
+          playerRoster: buildFixturePennyPincherCampRoster(),
+          expedition: buildTestExpedition({
+            expeditionRoster: buildFixturePennyPincherCampRoster(),
+            resolution: buildTestAdventureResolution(),
+            pendingGold,
+          }),
+        }),
+        buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+        findFixturePennyPincherAbility,
+      ).gold;
+    }
+
+    const nextGameState = advanceGame(
+      buildFixtureGameState("battlePhase", 1),
+      buildFixtureCharacterShopRollingSources().characterShopRollingSources,
+    );
+
+    // Penny Pincher at level 2 (experience 3) adds 3
+    expect({
+      expedition: nextGameState.expedition,
+      goldWithPendingGain: campGoldAfter(2),
+      goldWithPendingLoss: campGoldAfter(-5),
+      goldWithAHugeLoss: campGoldAfter(-40),
+    }).toEqual({
+      expedition: null,
+      goldWithPendingGain: CAMP_STARTING_GOLD + 3 + 2,
+      goldWithPendingLoss: CAMP_STARTING_GOLD + 3 - 5,
+      goldWithAHugeLoss: 0,
+    });
   });
 });

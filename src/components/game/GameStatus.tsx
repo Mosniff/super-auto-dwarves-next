@@ -10,13 +10,13 @@ interface GameStatusProps {
 }
 
 // The header's centre (Phase 16): only the day, in the battle opening's
-// Cinzel display face, with a sun beside it at camp (the day) and a moon
-// in battle (the night). The gold lives on camp's money pile; the depth
+// Cinzel display face, with a sun beside it at camp and on the adventure
+// (the day) and a moon in battle (the night). The gold lives on camp's money pile; the depth
 // and the placeholder gem count left the header. Every size and colour is
 // a globals.css variable ("Phase 16 header flare").
 export function GameStatus({ day, gamePhase }: GameStatusProps) {
   const t = useTranslations("common");
-  const phaseIconName = gamePhase === "campPhase" ? "sun" : "moon";
+  const phaseIconName = gamePhase === "battlePhase" ? "moon" : "sun";
   const PhaseIcon = phaseIconName === "sun" ? Sun : Moon;
 
   return (

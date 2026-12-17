@@ -15,6 +15,13 @@ export interface LoadedGameRecord {
   // Deliberately unknown — validating it is the handler's job (see
   // parsePersistedEnemyEncounter.ts). Null when no battle is in progress.
   persistedEnemyEncounter: unknown;
+  // Deliberately unknown — validating them is parsePersistedExpedition.ts's
+  // job (Phase 17). The expedition is null outside adventure and battle.
+  // Optional only so test fixtures written before Phase 17 needn't change:
+  // a missing value reads as null (no expedition) and [] (nothing seen).
+  // prismaGameRepository always passes both columns.
+  persistedExpedition?: unknown;
+  persistedSeenAdventureEventIds?: unknown;
   revision: number;
   createdAt: Date;
 }

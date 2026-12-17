@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Skull, Swords, Tent } from "lucide-react";
+import { Compass, Skull, Swords, Tent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PendingSubmitButton } from "@/components/game/PendingSubmitButton";
 import { useGameOverView } from "@/components/game/gameOverView";
@@ -17,11 +17,13 @@ interface PhaseAdvanceButtonProps {
   isRunLost?: boolean;
 }
 
-type PhaseAdvanceLabelKey = "toBattle" | "returnToCamp" | "continue";
+type PhaseAdvanceLabelKey = "setOut" | "toBattle" | "returnToCamp" | "continue";
 
 const PHASE_ADVANCE_TRANSLATION_KEYS: Record<GamePhase, PhaseAdvanceLabelKey> =
   {
-    campPhase: "toBattle",
+    // camp leads to the adventure, the adventure to the battle (Phase 17)
+    campPhase: "setOut",
+    adventurePhase: "toBattle",
     battlePhase: "returnToCamp",
   };
 
@@ -29,14 +31,16 @@ const PHASE_ADVANCE_TRANSLATION_KEYS: Record<GamePhase, PhaseAdvanceLabelKey> =
 // colour (globals.css) through data-phase-advance-destination, and its icon.
 const PHASE_ADVANCE_DESTINATIONS: Record<
   PhaseAdvanceLabelKey,
-  "battle" | "camp" | "gameOver"
+  "adventure" | "battle" | "camp" | "gameOver"
 > = {
+  setOut: "adventure",
   toBattle: "battle",
   returnToCamp: "camp",
   continue: "gameOver",
 };
 
 const PHASE_ADVANCE_ICONS: Record<PhaseAdvanceLabelKey, typeof Swords> = {
+  setOut: Compass,
   toBattle: Swords,
   returnToCamp: Tent,
   continue: Skull,
@@ -49,6 +53,7 @@ const PENNANT_BUTTON_CLASS_NAME =
 
 // Every label the button can show, so its width never changes.
 const ALL_PHASE_ADVANCE_LABEL_KEYS: PhaseAdvanceLabelKey[] = [
+  "setOut",
   "toBattle",
   "returnToCamp",
   "continue",

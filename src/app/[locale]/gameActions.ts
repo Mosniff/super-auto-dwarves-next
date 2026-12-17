@@ -14,10 +14,15 @@ import { buyCharacterForUser } from "@/lib/persistence/buyCharacterForUser";
 import { repositionCharacterForUser } from "@/lib/persistence/repositionCharacterForUser";
 import { mergeCharacterForUser } from "@/lib/persistence/mergeCharacterForUser";
 import { sellCharacterForUser } from "@/lib/persistence/sellCharacterForUser";
+import { chooseAdventureOptionForUser } from "@/lib/persistence/chooseAdventureOptionForUser";
 import { GameAlreadyExistsError } from "@/lib/persistence/gameAlreadyExistsError";
 import { isGamePhase } from "@/lib/game/isGamePhase";
 import { generateEnemyEncounter } from "@/lib/game/generateEnemyEncounter";
 import { MAX_BATTLE_SEED } from "@/lib/game/enemyEncounter";
+import {
+  generateAdventureStart,
+  MAX_ADVENTURE_SEED,
+} from "@/lib/game/expedition";
 import {
   listCharacterTemplates,
   listPlayerShopCharacterTemplates,
@@ -28,8 +33,9 @@ import { parseIntegerFormValue } from "@/lib/forms/parseIntegerFormValue";
 // These actions take no game state from the client — intents, not state
 // (CLAUDE.md, "Security / anti-cheat model"). Advance accepts only the
 // expected phase as an intent qualifier; buy, reposition, merge and sell
-// accept only slot indices and the expected revision, likewise validated
-// qualifiers, never prices, gold or a roster. Each scopes everything to
+// accept only slot indices and the expected revision, and choosing an
+// adventure option only the option id and the expected revision, likewise
+// validated qualifiers, never prices, gold, a roster or a roll. Each scopes everything to
 // the signed-in session's own user id, so a player can only ever touch
 // their own save. None of them creates a session: with no session, they
 // redirect to the home page, and guest sign-in lives only in
@@ -111,6 +117,14 @@ export async function advanceGameAction(formData: FormData): Promise<void> {
         enteringGameState,
         (optionCount) => randomInt(optionCount),
         randomInt(MAX_BATTLE_SEED + 1),
+      ),
+    // The day's adventure event is picked and its seed rolled here, on the
+    // server only, then stored with the game (Phase 17).
+    (enteringGameState) =>
+      generateAdventureStart(
+        enteringGameState,
+        (optionCount) => randomInt(optionCount),
+        randomInt(MAX_ADVENTURE_SEED + 1),
       ),
   );
 
@@ -253,6 +267,39 @@ export async function sellCharacterAction(formData: FormData): Promise<void> {
     userId,
     {
       slotIndex: submittedSlotIndex,
+      expectedRevision: submittedExpectedRevision,
+    },
+    prismaGameRepository,
+  );
+
+  refresh();
+}
+
+// The player's one choice in the day's adventure (Phase 17). The option id
+// is a qualifier the server checks against the stored event; the roll and
+// the outcomes come from the stored seed, never from the client.
+export async function chooseAdventureOptionAction(
+  formData: FormData,
+): Promise<void> {
+  const userId = await requireSignedInUserId();
+
+  const submittedOptionId = formData.get("optionId");
+  const submittedExpectedRevision = parseIntegerFormValue(
+    formData.get("expectedRevision"),
+  );
+
+  if (
+    typeof submittedOptionId !== "string" ||
+    submittedOptionId.length === 0 ||
+    submittedExpectedRevision === null
+  ) {
+    throw new Error("Invalid adventure choice intent.");
+  }
+
+  await chooseAdventureOptionForUser(
+    userId,
+    {
+      optionId: submittedOptionId,
       expectedRevision: submittedExpectedRevision,
     },
     prismaGameRepository,

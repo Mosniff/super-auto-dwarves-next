@@ -16,6 +16,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { GamePhase } from "@/lib/game/types";
 
+// Every phase's label on the save slab (an adventure since Phase 17).
+const SAVE_SLAB_PHASE_LABEL_KEYS: Record<
+  GamePhase,
+  "phaseCamp" | "phaseAdventure" | "phaseBattle"
+> = {
+  campPhase: "phaseCamp",
+  adventurePhase: "phaseAdventure",
+  battlePhase: "phaseBattle",
+};
+
 interface SavedGameSummary {
   createdAt: Date;
   day: number;
@@ -65,9 +75,7 @@ export function SaveSlab({
           </p>
           <p className="text-center text-muted-foreground">
             {t("dayLabel", { day: savedGameSummary.day })} —{" "}
-            {savedGameSummary.phase === "campPhase"
-              ? t("phaseCamp")
-              : t("phaseBattle")}
+            {t(SAVE_SLAB_PHASE_LABEL_KEYS[savedGameSummary.phase])}
           </p>
 
           <Button asChild className="w-full" size="lg">

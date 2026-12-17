@@ -110,6 +110,9 @@ describe("locale message parity", () => {
     "shopSectionComingSoonLabel",
     // deliberate test-data update: the Characters section's sign states the price (Phase 16 shop)
     "shopCharacterPriceEach",
+    // deliberate test-data update: the adventure phase's heading and the camp pennant's new label (Phase 17)
+    "phaseAdventure",
+    "setOut",
     "levelPill",
     "experienceBarMax",
     "experienceBarLabel",

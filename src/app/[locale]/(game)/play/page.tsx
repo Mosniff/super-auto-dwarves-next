@@ -11,6 +11,7 @@ import { loadSavedGameForUser } from "@/lib/persistence/loadSavedGameForUser";
 import { listCharacterTemplates } from "@/lib/game/characterTemplates";
 import { resolveCampBattle } from "@/lib/game/resolveCampBattle";
 import { storedBattleOutcome } from "@/lib/game/storedBattleOutcome";
+import { battleCampRoster } from "@/lib/game/expedition";
 import {
   advanceGameAction,
   buyCharacterAction,
@@ -77,10 +78,11 @@ export default async function PlayPage() {
     throw new Error("A battlePhase game has no stored enemy encounter.");
   }
 
-  const resolvedBattle = resolveCampBattle(
-    savedGame.gameState.playerRoster,
-    enemyEncounter,
-  );
+  // The battle fights with the day's expedition roster (Phase 17), the
+  // same roster storedBattleOutcome resolves, so the battle shown and the
+  // game-over decision can't disagree.
+  const expeditionRoster = battleCampRoster(savedGame.gameState);
+  const resolvedBattle = resolveCampBattle(expeditionRoster, enemyEncounter);
 
   // Decided here, on the server, from the stored battle (Phase 13): a lost
   // battle turns the header button into Continue and supplies the
@@ -110,7 +112,7 @@ export default async function PlayPage() {
     >
       <BattleScreen
         resolvedBattle={resolvedBattle}
-        playerCampRoster={savedGame.gameState.playerRoster}
+        playerCampRoster={expeditionRoster}
       />
     </GameScreen>
   );

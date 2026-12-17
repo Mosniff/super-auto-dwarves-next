@@ -13,11 +13,14 @@ const PHASE_SWIPE_DURATION_S = animationTempoSeconds(0.35);
 // The page heading names the phase, for screen readers only: there is no
 // visible phase banner (removed in Phase 16; battle had hidden it since
 // Phase 14).
-const GAME_PHASE_HEADING_KEYS: Record<GamePhase, "phaseCamp" | "phaseBattle"> =
-  {
-    campPhase: "phaseCamp",
-    battlePhase: "phaseBattle",
-  };
+const GAME_PHASE_HEADING_KEYS: Record<
+  GamePhase,
+  "phaseCamp" | "phaseAdventure" | "phaseBattle"
+> = {
+  campPhase: "phaseCamp",
+  adventurePhase: "phaseAdventure",
+  battlePhase: "phaseBattle",
+};
 
 export type { RosterSlotInteraction };
 

@@ -5,8 +5,13 @@ import type { GamePhase, GameState } from "@/lib/game/types";
 import { buildTestCharacter } from "@/test/characterFixtures";
 import { buildFixtureCharacterShopSlots } from "@/test/characterShopFixtures";
 import { buildTestEnemyEncounter } from "@/test/enemyEncounterFixtures";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
 import { storedBattleOutcome } from "./storedBattleOutcome";
 
+// deliberate test-helper rewrite: the battle fights with the expedition roster, so a battle state gets a resolved expedition holding the same roster (before: no expedition; after: expedition with expeditionRoster: playerRoster and a resolution in battlePhase, null in campPhase, and an empty seen list) — Phase 17
 function buildGameStateWithOneFighter(
   phase: GamePhase,
   playerFighter: { attack: number; hp: number },
@@ -28,6 +33,14 @@ function buildGameStateWithOneFighter(
     phase,
     characterShopSlots: buildFixtureCharacterShopSlots(),
     enemyEncounter,
+    expedition:
+      phase === "battlePhase"
+        ? buildTestExpedition({
+            expeditionRoster: playerRoster,
+            resolution: buildTestAdventureResolution(),
+          })
+        : null,
+    seenAdventureEventIds: [],
   };
 }
 
@@ -76,5 +89,31 @@ describe("storedBattleOutcome", () => {
         ),
       ].map(storedBattleOutcome),
     ).toEqual(["enemyWin", "playerWin", "draw"]);
+  });
+
+  it("SB3: the battle fights with the expedition roster, not the camp roster (Phase 17)", () => {
+    const campStrengthGameState = buildGameStateWithOneFighter(
+      "battlePhase",
+      { attack: 3, hp: 5 },
+      buildOneEnemyEncounter({ attack: 4, hp: 7 }),
+    );
+    // the adventure left the copy's dwarf strong enough to win
+    const expeditionRoster = createEmptyCampRoster();
+    expeditionRoster[0] = buildTestCharacter({
+      id: "player-1",
+      attack: 9,
+      hp: 9,
+      maxHp: 9,
+    });
+
+    expect(
+      storedBattleOutcome({
+        ...campStrengthGameState,
+        expedition: buildTestExpedition({
+          expeditionRoster,
+          resolution: buildTestAdventureResolution(),
+        }),
+      }),
+    ).toBe("playerWin");
   });
 });

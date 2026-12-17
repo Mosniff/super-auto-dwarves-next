@@ -45,4 +45,14 @@ describe("GameStatus", () => {
 
     expect(phaseIcons).toEqual(["sun", "moon"]);
   });
+
+  it("(m4) a sun beside the day on the adventure too (Phase 17)", () => {
+    renderWithMessages(<GameStatus day={3} gamePhase="adventurePhase" />);
+
+    expect(
+      document
+        .querySelector("[data-game-status]")
+        ?.getAttribute("data-game-status-phase-icon"),
+    ).toBe("sun");
+  });
 });

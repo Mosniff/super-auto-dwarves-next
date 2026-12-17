@@ -10,18 +10,16 @@ describe("isGamePhase", () => {
     expect(isGamePhase("battlePhase")).toBe(true);
   });
 
+  // deliberate assertion rewrite: "adventurePhase" is a phase now, so it leaves the non-phase list (before: "adventurePhase" listed as a non-phase; after: not listed) — Phase 17
   it("(c) returns false for non-phase values", () => {
-    const nonPhaseValues: unknown[] = [
-      "adventurePhase",
-      "",
-      null,
-      undefined,
-      42,
-      {},
-    ];
+    const nonPhaseValues: unknown[] = ["", null, undefined, 42, {}];
 
     for (const nonPhaseValue of nonPhaseValues) {
       expect(isGamePhase(nonPhaseValue)).toBe(false);
     }
+  });
+
+  it("(d) returns true for adventurePhase (Phase 17)", () => {
+    expect(isGamePhase("adventurePhase")).toBe(true);
   });
 });

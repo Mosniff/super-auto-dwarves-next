@@ -4,6 +4,10 @@ import type { GamePhase } from "@/lib/game/types";
 import { buildTestCharacter } from "@/test/characterFixtures";
 import { buildFixtureCharacterShopSlots } from "@/test/characterShopFixtures";
 import { buildTestEnemyEncounter } from "@/test/enemyEncounterFixtures";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
 import { endRunForUser } from "./endRunForUser";
 import type { GameRepository, LoadedGameRecord } from "./gameRepository";
 
@@ -29,6 +33,7 @@ function buildFakeGameRepository(loadedGameRecord: LoadedGameRecord | null) {
 // One player fighter against one enemy fighter (outcomes pinned by
 // storedBattleOutcome's SB2): 3/5 vs 4/7 is lost, 3/5 vs 1/1 is won and
 // 5/5 vs 5/5 is drawn.
+// deliberate test-helper rewrite: a battle record now carries its resolved expedition, whose roster is the one that fights (before: no expedition; after: persistedExpedition with the same roster and a resolution in battlePhase, null in campPhase) — Phase 17
 function buildRecord(
   phase: GamePhase,
   playerFighter: { attack: number; hp: number },
@@ -63,6 +68,13 @@ function buildRecord(
               }),
             ],
           }),
+    persistedExpedition:
+      phase === "battlePhase"
+        ? buildTestExpedition({
+            expeditionRoster: persistedPlayerRoster,
+            resolution: buildTestAdventureResolution(),
+          })
+        : null,
     revision: 5,
     createdAt: new Date("2026-10-13T00:00:00.000Z"),
   };

@@ -113,6 +113,7 @@ function buildFixtureDependencies(gameRepository: GameRepository) {
 
 describe("buyCharacterForUser", () => {
   // deliberate assertion rewrite: the saved game state gains depth 1 and enemyEncounter null (before: no depth or enemyEncounter; after: depth: 1, enemyEncounter: null) — Phase 13 save shape
+  // deliberate assertion rewrite: the saved game state gains expedition null and seenAdventureEventIds [] (before: no expedition or seen list; after: expedition: null, seenAdventureEventIds: []) — Phase 17 save shape
   it("(a) saves the bought character, spent gold and sold shop slot, and reports accepted", async () => {
     const { gameRepository, recordedSaveGameStateCalls } =
       buildFakeGameRepository(buildFixtureLoadedGameRecord());
@@ -165,6 +166,8 @@ describe("buyCharacterForUser", () => {
       phase: "campPhase",
       characterShopSlots: expectedCharacterShopSlots,
       enemyEncounter: null,
+      expedition: null,
+      seenAdventureEventIds: [],
     };
 
     expect(result).toEqual({ outcome: "accepted" });
@@ -301,6 +304,7 @@ describe("buyCharacterForUser", () => {
   });
 
   // deliberate assertion rewrite: the saved game state gains depth 1 and enemyEncounter null (before: no depth or enemyEncounter; after: depth: 1, enemyEncounter: null) — Phase 13 save shape
+  // deliberate assertion rewrite: the saved game state gains expedition null and seenAdventureEventIds [] (before: no expedition or seen list; after: expedition: null, seenAdventureEventIds: []) — Phase 17 save shape
   it("(i) saves a merge-buy onto a matching dwarf, and reports accepted", async () => {
     // mechanical refactor: replaced with buildTestCharacter
     const matchingRosterCharacter: Character = buildTestCharacter({
@@ -369,6 +373,8 @@ describe("buyCharacterForUser", () => {
       phase: "campPhase",
       characterShopSlots: expectedCharacterShopSlots,
       enemyEncounter: null,
+      expedition: null,
+      seenAdventureEventIds: [],
     };
 
     expect(result).toEqual({ outcome: "accepted" });

@@ -1,0 +1,176 @@
+import { describe, it, expect } from "vitest";
+import { createEmptyCampRoster } from "@/lib/game/campRoster";
+import { buildTestCharacter } from "@/test/characterFixtures";
+import {
+  buildTestAdventureResolution,
+  buildTestExpedition,
+} from "@/test/expeditionFixtures";
+import {
+  parsePersistedExpedition,
+  parsePersistedSeenAdventureEventIds,
+} from "./parsePersistedExpedition";
+
+function doesParseThrow(parse: () => unknown): boolean {
+  try {
+    parse();
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+const expeditionRosterWithOneDwarf = createEmptyCampRoster();
+expeditionRosterWithOneDwarf[2] = buildTestCharacter({ id: "dwarf-1", hp: 0 });
+
+const fullExpedition = buildTestExpedition({
+  expeditionRoster: expeditionRosterWithOneDwarf,
+  adventureEventId: "placeholder-toll-bridge",
+  adventureSeed: 4294967295,
+  pendingGold: -3,
+  enemyPointsChange: 2,
+  battleModifiers: [
+    {
+      modifierKind: "enemyDamage",
+      target: { kind: "wholeEnemyParty" },
+      amount: 1,
+    },
+  ],
+  resolution: buildTestAdventureResolution({
+    optionId: "force-across",
+    optionRoll: {
+      rollKind: "rolled",
+      chancePercent: 30,
+      rolledValue: 31,
+      succeeded: false,
+    },
+    affectedCharacterIdsByOutcome: [["dwarf-1"], []],
+  }),
+});
+
+describe("parsePersistedExpedition", () => {
+  it("PX1: null is no expedition", () => {
+    expect(parsePersistedExpedition(null)).toBeNull();
+  });
+
+  it("PX2: a valid expedition (a downed dwarf, negative pending gold, a modifier, a rolled resolution) comes back equal", () => {
+    expect(
+      parsePersistedExpedition(JSON.parse(JSON.stringify(fullExpedition))),
+    ).toEqual(fullExpedition);
+  });
+
+  it("PX3: an unresolved expedition and a certain resolution are valid", () => {
+    expect([
+      parsePersistedExpedition(buildTestExpedition())?.resolution,
+      parsePersistedExpedition(
+        buildTestExpedition({ resolution: buildTestAdventureResolution() }),
+      )?.resolution,
+    ]).toEqual([null, buildTestAdventureResolution()]);
+  });
+
+  it("PX4: throws for anything malformed", () => {
+    const malformedExpeditions: unknown[] = [
+      "expedition",
+      [],
+      { ...fullExpedition, expeditionRoster: [null] },
+      { ...fullExpedition, adventureEventId: "" },
+      { ...fullExpedition, adventureSeed: -1 },
+      { ...fullExpedition, adventureSeed: 4294967296 },
+      { ...fullExpedition, pendingGold: 1.5 },
+      { ...fullExpedition, enemyPointsChange: "2" },
+      { ...fullExpedition, battleModifiers: null },
+      {
+        ...fullExpedition,
+        battleModifiers: [
+          {
+            modifierKind: "playerStat",
+            characterId: "dwarf-1",
+            stat: "attack",
+            amount: 1,
+          },
+        ],
+      },
+      {
+        ...fullExpedition,
+        battleModifiers: [
+          {
+            modifierKind: "enemyDamage",
+            target: { kind: "backEnemy" },
+            amount: 1,
+          },
+        ],
+      },
+      {
+        ...fullExpedition,
+        battleModifiers: [
+          {
+            modifierKind: "enemyDamage",
+            target: { kind: "frontEnemy" },
+            amount: 0,
+          },
+        ],
+      },
+      { ...fullExpedition, resolution: "chosen" },
+      {
+        ...fullExpedition,
+        resolution: { ...fullExpedition.resolution, optionId: "" },
+      },
+      {
+        ...fullExpedition,
+        resolution: {
+          ...fullExpedition.resolution,
+          optionRoll: {
+            rollKind: "rolled",
+            chancePercent: 30,
+            rolledValue: 31,
+            succeeded: true,
+          },
+        },
+      },
+      {
+        ...fullExpedition,
+        resolution: {
+          ...fullExpedition.resolution,
+          optionRoll: {
+            rollKind: "rolled",
+            chancePercent: 99,
+            rolledValue: 10,
+            succeeded: true,
+          },
+        },
+      },
+      {
+        ...fullExpedition,
+        resolution: {
+          ...fullExpedition.resolution,
+          affectedCharacterIdsByOutcome: [[1]],
+        },
+      },
+    ];
+
+    expect(
+      malformedExpeditions.map((malformedExpedition) =>
+        doesParseThrow(() => parsePersistedExpedition(malformedExpedition)),
+      ),
+    ).toEqual(malformedExpeditions.map(() => true));
+  });
+});
+
+describe("parsePersistedSeenAdventureEventIds", () => {
+  it("PX5: an array of non-empty strings comes back equal; anything else throws", () => {
+    expect({
+      valid: [
+        parsePersistedSeenAdventureEventIds([]),
+        parsePersistedSeenAdventureEventIds(["placeholder-toll-bridge"]),
+      ],
+      throws: [null, "placeholder-toll-bridge", [""], [1]].map(
+        (malformedList) =>
+          doesParseThrow(() =>
+            parsePersistedSeenAdventureEventIds(malformedList),
+          ),
+      ),
+    }).toEqual({
+      valid: [[], ["placeholder-toll-bridge"]],
+      throws: [true, true, true, true],
+    });
+  });
+});

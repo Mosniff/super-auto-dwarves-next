@@ -2219,6 +2219,8 @@ ul:has(> [data-log-line-emphasis="outcome"]) {
   --phase-advance-icon-gap: 0.5em;
   --phase-advance-battle-colour: var(--color-enemy-side);
   --phase-advance-camp-colour: var(--color-player-side);
+  /* Phase 17: the pennant from camp to the adventure (a mossy green) */
+  --phase-advance-adventure-colour: #3f6b34;
   --phase-advance-game-over-colour: var(--color-iron-700);
   --phase-advance-hover-brightness: 1.15;
   --phase-advance-disabled-grayscale: 0.7;
@@ -2284,6 +2286,9 @@ ul:has(> [data-log-line-emphasis="outcome"]) {
 }
 [data-phase-advance-destination="camp"] [data-phase-advance-pennant-face] {
   background: var(--phase-advance-camp-colour);
+}
+[data-phase-advance-destination="adventure"] [data-phase-advance-pennant-face] {
+  background: var(--phase-advance-adventure-colour);
 }
 [data-phase-advance-destination="gameOver"] [data-phase-advance-pennant-face] {
   background: var(--phase-advance-game-over-colour);

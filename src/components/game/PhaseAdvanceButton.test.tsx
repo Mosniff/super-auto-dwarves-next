@@ -18,6 +18,7 @@ function ReportingScreen({
 }
 
 describe("PhaseAdvanceButton", () => {
+  // deliberate assertion rewrite: camp now leads to the adventure, so its button reads "Set out" (before: "To battle"; after: "Set out") — Phase 17
   it("(o) camp: enabled once the camp screen reports it's allowed, and its form carries the camp phase", () => {
     renderWithMessages(
       <GameScreen
@@ -33,16 +34,17 @@ describe("PhaseAdvanceButton", () => {
       </GameScreen>,
     );
 
-    const toBattleButton = screen.getByRole("button", { name: "To battle" });
-    expect(toBattleButton).toBeEnabled();
+    const setOutButton = screen.getByRole("button", { name: "Set out" });
+    expect(setOutButton).toBeEnabled();
 
-    const form = toBattleButton.closest("form");
+    const form = setOutButton.closest("form");
     expect(form).not.toBeNull();
     expect(
       new FormData(form as HTMLFormElement).get("expectedCurrentPhase"),
     ).toBe("campPhase");
   });
 
+  // deliberate assertion rewrite: camp now leads to the adventure, so its button reads "Set out" (before: "To battle"; after: "Set out") — Phase 17
   it("(p) camp: disabled while the camp screen reports it's not allowed", () => {
     renderWithMessages(
       <GameScreen
@@ -58,7 +60,7 @@ describe("PhaseAdvanceButton", () => {
       </GameScreen>,
     );
 
-    expect(screen.getByRole("button", { name: "To battle" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Set out" })).toBeDisabled();
   });
 
   it("(q) battle: enabled once the battle screen reports it's allowed, and its form carries the battle phase", () => {
@@ -167,11 +169,13 @@ describe("PhaseAdvanceButton", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
 
+  // deliberate assertion rewrite: the adventure joins the destinations; camp leads to the adventure and the adventure to the battle (before: camp "To battle" → battle; after: camp "Set out" → adventure, adventure "To battle" → battle) — Phase 17
   it("PA1: the button names where it leads (battle from camp, camp from battle, the game-over screen after a loss); its accessible name is still the label alone", () => {
     const buttonStates: { destination: string | null; isNamedByLabel: boolean }[] =
       [];
     for (const [gamePhase, isRunLost, label] of [
-      ["campPhase", false, "To battle"],
+      ["campPhase", false, "Set out"],
+      ["adventurePhase", false, "To battle"],
       ["battlePhase", false, "Return to camp"],
       ["battlePhase", true, "Continue"],
     ] as const) {
@@ -202,9 +206,35 @@ describe("PhaseAdvanceButton", () => {
     }
 
     expect(buttonStates).toEqual([
+      { destination: "adventure", isNamedByLabel: true },
       { destination: "battle", isNamedByLabel: true },
       { destination: "camp", isNamedByLabel: true },
       { destination: "gameOver", isNamedByLabel: true },
     ]);
+  });
+
+  it("PA2: adventure: enabled once the adventure screen reports it's allowed, and its form carries the adventure phase (Phase 17)", () => {
+    renderWithMessages(
+      <GameScreen
+        phase="adventurePhase"
+        header={
+          <PhaseAdvanceButton
+            gamePhase="adventurePhase"
+            advanceGameAction={async () => {}}
+          />
+        }
+      >
+        <ReportingScreen gamePhase="adventurePhase" isAvailable={true} />
+      </GameScreen>,
+    );
+
+    const toBattleButton = screen.getByRole("button", { name: "To battle" });
+    expect(toBattleButton).toBeEnabled();
+
+    const form = toBattleButton.closest("form");
+    expect(form).not.toBeNull();
+    expect(
+      new FormData(form as HTMLFormElement).get("expectedCurrentPhase"),
+    ).toBe("adventurePhase");
   });
 });

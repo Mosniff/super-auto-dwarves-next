@@ -3,6 +3,10 @@ import { storedBattleOutcome } from "@/lib/game/storedBattleOutcome";
 import type { GamePhase } from "@/lib/game/types";
 import type { CharacterShopRollingSources } from "@/lib/game/characterShopSlots";
 import type { CreateEnemyEncounter } from "@/lib/game/enemyEncounter";
+import {
+  isAdventureResolved,
+  type CreateAdventureStart,
+} from "@/lib/game/expedition";
 import { buildGameStateFromLoadedRecord } from "./buildGameStateFromLoadedRecord";
 import type { GameRepository } from "./gameRepository";
 
@@ -23,6 +27,9 @@ export async function advanceGameForUser(
   // Optional for tests only; advanceGameAction always passes one with a
   // server-rolled seed (Phase 13).
   createEnemyEncounter?: CreateEnemyEncounter,
+  // Optional for tests only; advanceGameAction always passes one with the
+  // server's randomness (Phase 17).
+  createAdventureStart?: CreateAdventureStart,
 ): Promise<void> {
   const loadedGameRecord = await gameRepository.loadGameForUser(userId);
 
@@ -48,11 +55,22 @@ export async function advanceGameForUser(
     return;
   }
 
+  if (
+    currentGameState.phase === "adventurePhase" &&
+    !isAdventureResolved(currentGameState)
+  ) {
+    // No skipping the adventure (the human's call, Phase 17): an advance
+    // before an option is chosen (a stale tab or a tampered form) is
+    // ignored, like a stale phase.
+    return;
+  }
+
   const nextGameState = advanceGame(
     currentGameState,
     characterShopRollingSources,
     undefined,
     createEnemyEncounter,
+    createAdventureStart,
   );
 
   const saved = await gameRepository.saveGameState(

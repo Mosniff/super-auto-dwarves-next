@@ -10,6 +10,8 @@ datasource db {
 enum GamePhase {
   campPhase
   battlePhase
+  // the day's adventure, between camp and battle (Phase 17)
+  adventurePhase
 }
 
 model User {
@@ -49,6 +51,14 @@ model Game {
   // every re-resolve replays the same battle; null in camp. Validated by
   // parsePersistedEnemyEncounter (Phase 13).
   enemyEncounter Json?
+  // The day's expedition (the expedition roster, the adventure event and
+  // seed, what the adventure left behind and, once chosen, its
+  // resolution), created at camp -> adventure and discarded at battle ->
+  // camp; null in camp. Validated by parsePersistedExpedition (Phase 17).
+  expedition Json?
+  // Every adventure event seen this run, for the no-repeats rule; validated
+  // by parsePersistedSeenAdventureEventIds (Phase 17).
+  seenAdventureEventIds Json @default("[]")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

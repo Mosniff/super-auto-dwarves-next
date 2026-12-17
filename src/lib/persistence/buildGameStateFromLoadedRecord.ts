@@ -2,12 +2,18 @@ import type { GameState } from "@/lib/game/types";
 import { parsePersistedCampRoster } from "./parsePersistedCampRoster";
 import { parsePersistedCharacterShopSlots } from "./parsePersistedCharacterShopSlots";
 import { parsePersistedEnemyEncounter } from "./parsePersistedEnemyEncounter";
+import {
+  parsePersistedExpedition,
+  parsePersistedSeenAdventureEventIds,
+} from "./parsePersistedExpedition";
 import type { LoadedGameRecord } from "./gameRepository";
 
 // The single place a stored record becomes trusted game state: it
-// validates the roster, the character shop and the enemy encounter,
-// throwing on any malformed one, and requires the encounter in
-// battlePhase and its absence in campPhase.
+// validates the roster, the character shop, the enemy encounter, the
+// expedition and the seen adventure events, throwing on any malformed one,
+// and enforces the phase invariants: the encounter only in battlePhase; the
+// expedition in adventurePhase and battlePhase only, and resolved in
+// battlePhase (Phase 17).
 export function buildGameStateFromLoadedRecord(
   loadedGameRecord: LoadedGameRecord,
 ): GameState {
@@ -21,7 +27,14 @@ export function buildGameStateFromLoadedRecord(
     loadedGameRecord.persistedEnemyEncounter,
   );
 
-  // A battle always has its stored enemy, and a camp never does (Phase 13).
+  const validatedExpedition = parsePersistedExpedition(
+    loadedGameRecord.persistedExpedition ?? null,
+  );
+  const validatedSeenAdventureEventIds = parsePersistedSeenAdventureEventIds(
+    loadedGameRecord.persistedSeenAdventureEventIds ?? [],
+  );
+
+  // Only a battle has its stored enemy (Phase 13).
   if (
     (loadedGameRecord.phase === "battlePhase") !==
     (validatedEnemyEncounter !== null)
@@ -33,6 +46,23 @@ export function buildGameStateFromLoadedRecord(
     );
   }
 
+  // The day's expedition exists from the adventure to the end of the battle,
+  // and a battle is only reached once the adventure is resolved (Phase 17).
+  const phaseHasExpedition = loadedGameRecord.phase !== "campPhase";
+  if (phaseHasExpedition !== (validatedExpedition !== null)) {
+    throw new Error(
+      `A ${loadedGameRecord.phase} game must ${
+        phaseHasExpedition ? "have" : "not have"
+      } an expedition.`,
+    );
+  }
+  if (
+    loadedGameRecord.phase === "battlePhase" &&
+    validatedExpedition?.resolution === null
+  ) {
+    throw new Error("A battlePhase game's adventure must be resolved.");
+  }
+
   return {
     playerRoster: validatedPlayerCampRoster,
     gold: loadedGameRecord.gold,
@@ -41,5 +71,7 @@ export function buildGameStateFromLoadedRecord(
     phase: loadedGameRecord.phase,
     characterShopSlots: validatedCharacterShopSlots,
     enemyEncounter: validatedEnemyEncounter,
+    expedition: validatedExpedition,
+    seenAdventureEventIds: validatedSeenAdventureEventIds,
   };
 }
