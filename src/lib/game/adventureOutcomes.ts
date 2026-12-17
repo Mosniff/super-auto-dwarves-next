@@ -8,7 +8,6 @@ import type { ChooseRandomIndex } from "./chooseRandomIndex";
 import type {
   AdventureBestProperty,
   AdventureDwarfTarget,
-  AdventureEnemyTarget,
   AdventureOption,
   AdventureOutcome,
 } from "./adventureEvents";
@@ -23,15 +22,6 @@ import type { AdventureOptionRoll } from "./adventureOdds";
 // copy, which the next camp discards. So damage, healing and buffs or
 // curses change only the copy; experience, being permanent, changes both.
 
-// An effect the adventure leaves for the start of the coming battle. Only
-// enemy damage: the enemies don't exist until then, so its target is
-// resolved at the start of the battle.
-export interface AdventureBattleModifier {
-  modifierKind: "enemyDamage";
-  target: AdventureEnemyTarget;
-  amount: number;
-}
-
 // The part of the run an adventure's outcomes change. Both rosters have the
 // same dwarves in the same slots. pendingGold may go below 0: it is added
 // to the next camp's starting gold, which can't.
@@ -40,7 +30,6 @@ export interface AdventureOutcomeState {
   expeditionRoster: CampRoster;
   pendingGold: number;
   enemyPointsChange: number;
-  battleModifiers: readonly AdventureBattleModifier[];
 }
 
 // Which dwarves each outcome landed on, in order, for the reveal. Empty for
@@ -216,20 +205,6 @@ export function applyAdventureOutcomes(
           ...currentOutcomeState,
           enemyPointsChange:
             currentOutcomeState.enemyPointsChange + outcome.amount,
-        };
-        outcomeReports.push({ outcome, affectedCharacterIds: [] });
-        break;
-      case "enemyDamage":
-        currentOutcomeState = {
-          ...currentOutcomeState,
-          battleModifiers: [
-            ...currentOutcomeState.battleModifiers,
-            {
-              modifierKind: "enemyDamage",
-              target: outcome.target,
-              amount: outcome.amount,
-            },
-          ],
         };
         outcomeReports.push({ outcome, affectedCharacterIds: [] });
         break;

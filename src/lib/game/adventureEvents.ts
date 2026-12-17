@@ -65,17 +65,11 @@ export type AdventureBestProperty =
   | { readonly kind: "skill"; readonly skillId: CharacterSkillId }
   | { readonly kind: "stat"; readonly stat: AdventureStat };
 
-// Who enemy damage lands on (the human's list). The enemies don't exist
-// until the battle, so this is resolved at the start of the battle, from
-// the battle seed.
-export type AdventureEnemyTarget =
-  | { readonly kind: "frontEnemy" }
-  | { readonly kind: "randomEnemy" }
-  | { readonly kind: "wholeEnemyParty" };
-
 // What an option does (Phase 17 rulings). Amounts are integers: positive
-// for experience, damage, heal and enemyDamage; non-zero (either sign) for
-// gold, battleStat and enemyPoints.
+// for experience, damage and heal; non-zero (either sign) for gold,
+// battleStat and enemyPoints. Nothing an adventure does plays in the
+// battle itself (the human removed enemy damage): a stronger or weaker
+// enemy is an enemyPoints change, and a buff is a battleStat.
 export type AdventureOutcome =
   // experience through gainExperience (stats and abilities as in camp).
   // Permanent: it lands on both the camp roster and the expedition roster.
@@ -112,13 +106,7 @@ export type AdventureOutcome =
       readonly amount: number;
     }
   // the coming enemy's points (day x depth) raised or lowered
-  | { readonly kind: "enemyPoints"; readonly amount: number }
-  // damage to the enemy at the start of the coming battle
-  | {
-      readonly kind: "enemyDamage";
-      readonly target: AdventureEnemyTarget;
-      readonly amount: number;
-    };
+  | { readonly kind: "enemyPoints"; readonly amount: number };
 
 // An option without a check always succeeds and shows no odds, so its
 // failureOutcomes are always empty. Empty outcomes mean "nothing happens".
@@ -179,8 +167,8 @@ export const ADVENTURE_EVENTS: Readonly<Record<string, AdventureEvent>> = {
     ],
   },
   // PLACEHOLDER (Phase 17): a stand-in until the human writes the real
-  // events. Shows a stat bonus and a negative bonus, battle effects on both
-  // sides, lost gold, and no safe option.
+  // events. Shows a stat bonus and a negative bonus, battle buffs, a
+  // weaker or stronger enemy, lost gold, and no safe option.
   "placeholder-toll-bridge": {
     eventId: "placeholder-toll-bridge",
     weight: 1,
@@ -219,9 +207,10 @@ export const ADVENTURE_EVENTS: Readonly<Record<string, AdventureEvent>> = {
         },
         successOutcomes: [
           {
-            kind: "enemyDamage",
-            target: { kind: "wholeEnemyParty" },
-            amount: 1,
+            kind: "battleStat",
+            target: { kind: "frontDwarf" },
+            stat: "armour",
+            amount: 2,
           },
         ],
         failureOutcomes: [

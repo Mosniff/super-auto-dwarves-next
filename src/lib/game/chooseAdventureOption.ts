@@ -73,7 +73,6 @@ export function chooseAdventureOption(
       expeditionRoster: expedition.expeditionRoster,
       pendingGold: expedition.pendingGold,
       enemyPointsChange: expedition.enemyPointsChange,
-      battleModifiers: expedition.battleModifiers,
     },
     adventureOutcomesForRoll(adventureOption, optionRoll),
     chooseRandomIndex,
@@ -90,7 +89,6 @@ export function chooseAdventureOption(
         expeditionRoster: nextOutcomeState.expeditionRoster,
         pendingGold: nextOutcomeState.pendingGold,
         enemyPointsChange: nextOutcomeState.enemyPointsChange,
-        battleModifiers: [...nextOutcomeState.battleModifiers],
         resolution: {
           optionId,
           optionRoll,

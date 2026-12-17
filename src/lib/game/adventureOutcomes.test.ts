@@ -43,6 +43,7 @@ const corra = buildTestCharacter({
 });
 
 // deliberate test-helper rewrite: the state gains the expedition roster, a copy of the camp roster unless a test overrides it (before: campRoster only; after: campRoster and expeditionRoster, both the given roster by default) — Phase 17 A3c (the expedition roster)
+// deliberate test-helper rewrite: the state has no battle-modifier list any more (before: battleModifiers: []; after: no such field) — Phase 17 A4 (enemy damage removed)
 function buildOutcomeState(
   campRoster: CampRoster,
   overrides: Partial<AdventureOutcomeState> = {},
@@ -52,7 +53,6 @@ function buildOutcomeState(
     expeditionRoster: campRoster,
     pendingGold: 0,
     enemyPointsChange: 0,
-    battleModifiers: [],
     ...overrides,
   };
 }
@@ -384,28 +384,16 @@ describe("applyAdventureOutcomes", () => {
   });
 
   // deliberate assertion rewrite: a battle stat change is now made directly on the expedition roster, and the modifier list keeps only enemy damage (before: per-dwarf playerStat modifiers; after: the copy's armour lowered, stopping at 0, and only enemyDamage modifiers) — Phase 17 A3c (the expedition roster)
-  it("AO11: a battle stat change is made on the copy (attack and armour stop at 0); enemy damage is kept as a modifier with its target, after any existing ones", () => {
+  // deliberate assertion rewrite: enemy damage is gone, so only the battle stat change is checked, along with the untouched camp roster (before: a battleStat and an enemyDamage outcome, and the modifier list; after: the battleStat outcome only) — Phase 17 A4 (enemy damage removed)
+  it("AO11: a battle stat change is made on the copy (attack and armour stop at 0), leaving the camp roster alone", () => {
     const { nextOutcomeState, outcomeReports } = applyAdventureOutcomes(
-      buildOutcomeState(partyOfThree, {
-        battleModifiers: [
-          {
-            modifierKind: "enemyDamage",
-            target: { kind: "frontEnemy" },
-            amount: 1,
-          },
-        ],
-      }),
+      buildOutcomeState(partyOfThree),
       [
         {
           kind: "battleStat",
           target: { kind: "wholeParty" },
           stat: "armour",
           amount: -1,
-        },
-        {
-          kind: "enemyDamage",
-          target: { kind: "randomEnemy" },
-          amount: 2,
         },
       ],
       neverChooseRandomIndex,
@@ -418,25 +406,12 @@ describe("applyAdventureOutcomes", () => {
           characterInRoster(nextOutcomeState.expeditionRoster, characterId)
             ?.armour,
       ),
-      battleModifiers: nextOutcomeState.battleModifiers,
       campRosterUnchanged: nextOutcomeState.campRoster === partyOfThree,
       affected: outcomeReports.map((report) => report.affectedCharacterIds),
     }).toEqual({
       armours: [0, 2, 0],
-      battleModifiers: [
-        {
-          modifierKind: "enemyDamage",
-          target: { kind: "frontEnemy" },
-          amount: 1,
-        },
-        {
-          modifierKind: "enemyDamage",
-          target: { kind: "randomEnemy" },
-          amount: 2,
-        },
-      ],
       campRosterUnchanged: true,
-      affected: [["alda", "brann", "corra"], []],
+      affected: [["alda", "brann", "corra"]],
     });
   });
 
@@ -507,6 +482,7 @@ describe("applyAdventureOutcomes", () => {
   });
 
   // deliberate assertion rewrite: both rosters are checked for being left unchanged (before: the camp roster only; after: the camp roster and the expedition roster) — Phase 17 A3c (the expedition roster)
+  // deliberate assertion rewrite: enemy damage is gone, so an enemy-points change stands in for it and the enemy-points total is checked instead of the modifier list (before: an enemyDamage outcome, battleModifiers []; after: an enemyPoints outcome, enemyPointsChange 0) — Phase 17 A4 (enemy damage removed)
   it("AO12: the state passed in is not changed", () => {
     const outcomeState = buildOutcomeState(partyOfThree);
     const rosterSnapshot = JSON.stringify(partyOfThree);
@@ -523,7 +499,7 @@ describe("applyAdventureOutcomes", () => {
           amount: 1,
         },
         { kind: "gold", amount: 3 },
-        { kind: "enemyDamage", target: { kind: "frontEnemy" }, amount: 1 },
+        { kind: "enemyPoints", amount: -1 },
       ],
       neverChooseRandomIndex,
       noAbility,
@@ -533,12 +509,12 @@ describe("applyAdventureOutcomes", () => {
       campRoster: JSON.stringify(outcomeState.campRoster),
       expeditionRoster: JSON.stringify(outcomeState.expeditionRoster),
       pendingGold: outcomeState.pendingGold,
-      battleModifiers: outcomeState.battleModifiers,
+      enemyPointsChange: outcomeState.enemyPointsChange,
     }).toEqual({
       campRoster: rosterSnapshot,
       expeditionRoster: rosterSnapshot,
       pendingGold: 0,
-      battleModifiers: [],
+      enemyPointsChange: 0,
     });
   });
 });

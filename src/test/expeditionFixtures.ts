@@ -13,7 +13,6 @@ export function buildTestExpedition(
     adventureSeed: 0,
     pendingGold: 0,
     enemyPointsChange: 0,
-    battleModifiers: [],
     resolution: null,
     ...overrides,
   };

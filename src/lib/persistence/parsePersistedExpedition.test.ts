@@ -22,19 +22,13 @@ function doesParseThrow(parse: () => unknown): boolean {
 const expeditionRosterWithOneDwarf = createEmptyCampRoster();
 expeditionRosterWithOneDwarf[2] = buildTestCharacter({ id: "dwarf-1", hp: 0 });
 
+// deliberate test-data update: the expedition has no battle modifiers any more (before: battleModifiers with one enemyDamage modifier; after: no such field) — Phase 17 A4 (enemy damage removed)
 const fullExpedition = buildTestExpedition({
   expeditionRoster: expeditionRosterWithOneDwarf,
   adventureEventId: "placeholder-toll-bridge",
   adventureSeed: 4294967295,
   pendingGold: -3,
   enemyPointsChange: 2,
-  battleModifiers: [
-    {
-      modifierKind: "enemyDamage",
-      target: { kind: "wholeEnemyParty" },
-      amount: 1,
-    },
-  ],
   resolution: buildTestAdventureResolution({
     optionId: "force-across",
     optionRoll: {
@@ -52,7 +46,8 @@ describe("parsePersistedExpedition", () => {
     expect(parsePersistedExpedition(null)).toBeNull();
   });
 
-  it("PX2: a valid expedition (a downed dwarf, negative pending gold, a modifier, a rolled resolution) comes back equal", () => {
+  // deliberate assertion rewrite: the name no longer mentions a modifier (before: "…negative pending gold, a modifier, a rolled resolution…"; after: "…negative pending gold, a rolled resolution…") — Phase 17 A4 (enemy damage removed)
+  it("PX2: a valid expedition (a downed dwarf, negative pending gold, a rolled resolution) comes back equal", () => {
     expect(
       parsePersistedExpedition(JSON.parse(JSON.stringify(fullExpedition))),
     ).toEqual(fullExpedition);
@@ -67,6 +62,7 @@ describe("parsePersistedExpedition", () => {
     ]).toEqual([null, buildTestAdventureResolution()]);
   });
 
+  // deliberate assertion rewrite: the four malformed-modifier cases go with the modifier list (before: battleModifiers null, a playerStat modifier, an unknown enemy target, a zero amount; after: none of these) — Phase 17 A4 (enemy damage removed)
   it("PX4: throws for anything malformed", () => {
     const malformedExpeditions: unknown[] = [
       "expedition",
@@ -77,38 +73,6 @@ describe("parsePersistedExpedition", () => {
       { ...fullExpedition, adventureSeed: 4294967296 },
       { ...fullExpedition, pendingGold: 1.5 },
       { ...fullExpedition, enemyPointsChange: "2" },
-      { ...fullExpedition, battleModifiers: null },
-      {
-        ...fullExpedition,
-        battleModifiers: [
-          {
-            modifierKind: "playerStat",
-            characterId: "dwarf-1",
-            stat: "attack",
-            amount: 1,
-          },
-        ],
-      },
-      {
-        ...fullExpedition,
-        battleModifiers: [
-          {
-            modifierKind: "enemyDamage",
-            target: { kind: "backEnemy" },
-            amount: 1,
-          },
-        ],
-      },
-      {
-        ...fullExpedition,
-        battleModifiers: [
-          {
-            modifierKind: "enemyDamage",
-            target: { kind: "frontEnemy" },
-            amount: 0,
-          },
-        ],
-      },
       { ...fullExpedition, resolution: "chosen" },
       {
         ...fullExpedition,
@@ -152,6 +116,12 @@ describe("parsePersistedExpedition", () => {
         doesParseThrow(() => parsePersistedExpedition(malformedExpedition)),
       ),
     ).toEqual(malformedExpeditions.map(() => true));
+  });
+
+  it("PX6: a stored expedition from before enemy damage was removed still loads, its leftover battle modifiers dropped", () => {
+    expect(
+      parsePersistedExpedition({ ...fullExpedition, battleModifiers: [] }),
+    ).toEqual(fullExpedition);
   });
 });
 

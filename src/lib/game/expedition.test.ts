@@ -143,4 +143,37 @@ describe("expedition", () => {
       throwsWithoutExpedition: true,
     });
   });
+
+  it("EX5: a dwarf the adventure downed (0 hp) is left out of the battle's line-up; with all of them downed the line-up is empty", () => {
+    const standingDwarf = buildTestCharacter({ id: "dwarf-1", hp: 2 });
+    const downedDwarf = buildTestCharacter({ id: "dwarf-2", hp: 0 });
+
+    expect([
+      battleCampRoster(
+        buildGameState("battlePhase", {
+          expedition: buildTestExpedition({
+            expeditionRoster: [
+              downedDwarf,
+              null,
+              standingDwarf,
+              null,
+              null,
+              null,
+              null,
+            ],
+          }),
+        }),
+      ),
+      battleCampRoster(
+        buildGameState("battlePhase", {
+          expedition: buildTestExpedition({
+            expeditionRoster: [downedDwarf, null, null, null, null, null, null],
+          }),
+        }),
+      ),
+    ]).toEqual([
+      [null, null, standingDwarf, null, null, null, null],
+      [null, null, null, null, null, null, null],
+    ]);
+  });
 });

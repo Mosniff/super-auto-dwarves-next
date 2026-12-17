@@ -103,7 +103,8 @@ describe("adventureEvents", () => {
     ).toEqual(Object.keys(ADVENTURE_EVENTS));
   });
 
-  it("AE8: every outcome amount is an integer: positive for experience, damage, heal and enemyDamage; non-zero for gold, battleStat and enemyPoints", () => {
+  // deliberate assertion rewrite: the enemyDamage outcome is gone, so it leaves the positive-amount kinds (before: experience, damage, heal and enemyDamage; after: experience, damage and heal) — Phase 17 A4 (enemy damage removed)
+  it("AE8: every outcome amount is an integer: positive for experience, damage and heal; non-zero for gold, battleStat and enemyPoints", () => {
     expect(
       listAdventureEvents().flatMap((adventureEvent) =>
         adventureEvent.options.flatMap((adventureOption) =>
@@ -115,8 +116,7 @@ describe("adventureEvents", () => {
               const mustBePositive =
                 outcome.kind === "experience" ||
                 outcome.kind === "damage" ||
-                outcome.kind === "heal" ||
-                outcome.kind === "enemyDamage";
+                outcome.kind === "heal";
               return (
                 !Number.isInteger(outcome.amount) ||
                 (mustBePositive ? outcome.amount <= 0 : outcome.amount === 0)

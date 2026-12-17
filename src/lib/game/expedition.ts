@@ -1,7 +1,7 @@
 import type { CampRoster } from "./campRoster";
 import type { ChooseRandomIndex } from "./chooseRandomIndex";
 import type { AdventureOptionRoll } from "./adventureOdds";
-import type { AdventureBattleModifier } from "./adventureOutcomes";
+import { isCharacterDowned } from "./adventureOutcomes";
 import { chooseAdventureEvent } from "./adventureEventPools";
 import type { GameState } from "./types";
 
@@ -35,8 +35,6 @@ export interface Expedition {
   // added to the coming enemy's points (day x depth), which never go
   // below 0
   enemyPointsChange: number;
-  // effects played at the start of the coming battle (enemy damage)
-  battleModifiers: AdventureBattleModifier[];
   // null until the player chooses an option
   resolution: AdventureResolution | null;
 }
@@ -88,7 +86,6 @@ export function startExpedition(
     adventureSeed: adventureStart.adventureSeed,
     pendingGold: 0,
     enemyPointsChange: 0,
-    battleModifiers: [],
     resolution: null,
   };
 }
@@ -103,11 +100,16 @@ export function isAdventureResolved(gameState: GameState): boolean {
   );
 }
 
-// The roster the battle fights with: the expedition roster (Phase 17).
-// Throws when a battle has no expedition (the save's invariant).
+// The roster the battle fights with: the expedition roster (Phase 17),
+// with every dwarf the adventure downed left out of the line-up, as if it
+// weren't there (the human's call). If all are downed the roster is empty,
+// which the battle treats as an instant loss. Throws when a battle has no
+// expedition (the save's invariant).
 export function battleCampRoster(gameState: GameState): CampRoster {
   if (gameState.expedition === null) {
     throw new Error("A battle needs the day's expedition.");
   }
-  return gameState.expedition.expeditionRoster;
+  return gameState.expedition.expeditionRoster.map((character) =>
+    character === null || isCharacterDowned(character) ? null : character,
+  );
 }

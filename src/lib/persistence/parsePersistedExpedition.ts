@@ -3,8 +3,6 @@ import {
   ADVENTURE_MINIMUM_CHANCE_PERCENT,
   type AdventureOptionRoll,
 } from "@/lib/game/adventureOdds";
-import type { AdventureBattleModifier } from "@/lib/game/adventureOutcomes";
-import type { AdventureEnemyTarget } from "@/lib/game/adventureEvents";
 import {
   MAX_ADVENTURE_SEED,
   type AdventureResolution,
@@ -27,30 +25,6 @@ function isInteger(value: unknown): value is number {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
-}
-
-const ADVENTURE_ENEMY_TARGET_KINDS: readonly AdventureEnemyTarget["kind"][] = [
-  "frontEnemy",
-  "randomEnemy",
-  "wholeEnemyParty",
-];
-
-function isValidBattleModifier(
-  candidateModifier: unknown,
-): candidateModifier is AdventureBattleModifier {
-  if (!isPlainObject(candidateModifier)) {
-    return false;
-  }
-  const { modifierKind, target, amount } = candidateModifier;
-  return (
-    modifierKind === "enemyDamage" &&
-    isPlainObject(target) &&
-    (ADVENTURE_ENEMY_TARGET_KINDS as readonly unknown[]).includes(
-      target.kind,
-    ) &&
-    isInteger(amount) &&
-    amount > 0
-  );
 }
 
 function isValidOptionRoll(
@@ -127,7 +101,6 @@ export function parsePersistedExpedition(
     adventureSeed,
     pendingGold,
     enemyPointsChange,
-    battleModifiers,
     resolution,
   } = persistedValue;
 
@@ -151,20 +124,12 @@ export function parsePersistedExpedition(
     );
   }
 
-  if (
-    !Array.isArray(battleModifiers) ||
-    !battleModifiers.every(isValidBattleModifier)
-  ) {
-    throw new Error("Persisted expedition has invalid battle modifiers.");
-  }
-
   return {
     expeditionRoster: validatedExpeditionRoster,
     adventureEventId,
     adventureSeed,
     pendingGold,
     enemyPointsChange,
-    battleModifiers: [...battleModifiers],
     resolution: parseResolution(resolution),
   };
 }

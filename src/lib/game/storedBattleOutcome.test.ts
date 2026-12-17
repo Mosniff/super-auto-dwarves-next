@@ -116,4 +116,29 @@ describe("storedBattleOutcome", () => {
       }),
     ).toBe("playerWin");
   });
+
+  it("SB4: if the adventure downed the whole party, the battle is an instant loss (the existing empty-roster rule)", () => {
+    const campStrengthGameState = buildGameStateWithOneFighter(
+      "battlePhase",
+      { attack: 3, hp: 5 },
+      buildOneEnemyEncounter({ attack: 4, hp: 7 }),
+    );
+    const downedExpeditionRoster = createEmptyCampRoster();
+    downedExpeditionRoster[0] = buildTestCharacter({
+      id: "player-1",
+      attack: 9,
+      hp: 0,
+      maxHp: 9,
+    });
+
+    expect(
+      storedBattleOutcome({
+        ...campStrengthGameState,
+        expedition: buildTestExpedition({
+          expeditionRoster: downedExpeditionRoster,
+          resolution: buildTestAdventureResolution(),
+        }),
+      }),
+    ).toBe("enemyWin");
+  });
 });
