@@ -56,6 +56,7 @@ const partyWithGaps: CampRoster = [
 ];
 const emptyParty: CampRoster = [null, null, null, null, null, null, null];
 
+// deliberate test-data update: the option gains empty successOutcomes and failureOutcomes, which AdventureOption now requires (before: no outcome fields; after: successOutcomes: [], failureOutcomes: []) — Phase 17 A3a
 const minersOption: AdventureOption = {
   optionId: "dig",
   check: {
@@ -68,6 +69,8 @@ const minersOption: AdventureOption = {
       },
     ],
   },
+  successOutcomes: [],
+  failureOutcomes: [],
 };
 
 describe("adventurePartyPropertyValue", () => {
@@ -191,9 +194,14 @@ describe("adventurePartyPropertyValue", () => {
 });
 
 describe("adventureOptionOdds", () => {
+  // deliberate test-data update: the option gains empty successOutcomes and failureOutcomes, which AdventureOption now requires (before: no outcome fields; after: successOutcomes: [], failureOutcomes: []) — Phase 17 A3a
   it("OD8: an option without a check is certain", () => {
     expect(
-      adventureOptionOdds({ optionId: "walk-on" }, partyWithGaps, noAbility),
+      adventureOptionOdds(
+        { optionId: "walk-on", successOutcomes: [], failureOutcomes: [] },
+        partyWithGaps,
+        noAbility,
+      ),
     ).toEqual({ oddsKind: "certain" });
   });
 
@@ -207,6 +215,7 @@ describe("adventureOptionOdds", () => {
     );
   });
 
+  // deliberate test-data update: the option gains empty successOutcomes and failureOutcomes, which AdventureOption now requires (before: no outcome fields; after: successOutcomes: [], failureOutcomes: []) — Phase 17 A3a
   it("OD10: the chance is clamped to 5-95, negative bonuses included", () => {
     const certainLookingOption: AdventureOption = {
       optionId: "easy",
@@ -214,6 +223,8 @@ describe("adventureOptionOdds", () => {
         baseChancePercent: 90,
         bonuses: [{ property: { kind: "partySize" }, percentPerPoint: 10 }],
       },
+      successOutcomes: [],
+      failureOutcomes: [],
     };
     const hopelessLookingOption: AdventureOption = {
       optionId: "sneak",
@@ -221,6 +232,8 @@ describe("adventureOptionOdds", () => {
         baseChancePercent: 20,
         bonuses: [{ property: { kind: "partySize" }, percentPerPoint: -10 }],
       },
+      successOutcomes: [],
+      failureOutcomes: [],
     };
 
     expect([
@@ -238,12 +251,13 @@ describe("adventureOptionOdds", () => {
 });
 
 describe("rollAdventureOption", () => {
+  // deliberate test-data update: the option gains empty successOutcomes and failureOutcomes, which AdventureOption now requires (before: no outcome fields; after: successOutcomes: [], failureOutcomes: []) — Phase 17 A3a
   it("OD11: an option without a check succeeds without using randomness", () => {
     const chooseRandomIndex = vi.fn(() => 0);
 
     expect({
       roll: rollAdventureOption(
-        { optionId: "walk-on" },
+        { optionId: "walk-on", successOutcomes: [], failureOutcomes: [] },
         partyWithGaps,
         chooseRandomIndex,
         noAbility,

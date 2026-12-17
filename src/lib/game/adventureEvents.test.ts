@@ -102,4 +102,49 @@ describe("adventureEvents", () => {
       listAdventureEvents().map((adventureEvent) => adventureEvent.eventId),
     ).toEqual(Object.keys(ADVENTURE_EVENTS));
   });
+
+  it("AE8: every outcome amount is an integer: positive for experience, damage, heal and enemyDamage; non-zero for gold, battleStat and enemyPoints", () => {
+    expect(
+      listAdventureEvents().flatMap((adventureEvent) =>
+        adventureEvent.options.flatMap((adventureOption) =>
+          [
+            ...adventureOption.successOutcomes,
+            ...adventureOption.failureOutcomes,
+          ]
+            .filter((outcome) => {
+              const mustBePositive =
+                outcome.kind === "experience" ||
+                outcome.kind === "damage" ||
+                outcome.kind === "heal" ||
+                outcome.kind === "enemyDamage";
+              return (
+                !Number.isInteger(outcome.amount) ||
+                (mustBePositive ? outcome.amount <= 0 : outcome.amount === 0)
+              );
+            })
+            .map(
+              (outcome) =>
+                `${adventureEvent.eventId}/${adventureOption.optionId}/${outcome.kind}`,
+            ),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("AE9: an option without a check has no failure outcomes (it always succeeds)", () => {
+    expect(
+      listAdventureEvents().flatMap((adventureEvent) =>
+        adventureEvent.options
+          .filter(
+            (adventureOption) =>
+              adventureOption.check === undefined &&
+              adventureOption.failureOutcomes.length > 0,
+          )
+          .map(
+            (adventureOption) =>
+              `${adventureEvent.eventId}/${adventureOption.optionId}`,
+          ),
+      ),
+    ).toEqual([]);
+  });
 });
