@@ -35,8 +35,6 @@ interface InteractiveRosterSlotButtonProps {
   // Optional: RosterSlot falls back to its default sides.
   shuffleSides?: RosterSlotShuffleSides;
   showsCharacterProgression?: boolean;
-  // Phase 17: skill badges on the card
-  showsCharacterSkills?: boolean;
   isMatchingHeldItem: boolean;
   // Phase 12 start-of-camp sequence; display-only.
   campStartBeat?: CampStartSlotBeat;
@@ -92,7 +90,6 @@ export function InteractiveRosterSlotButton({
   exitKind,
   shuffleSides,
   showsCharacterProgression = false,
-  showsCharacterSkills = false,
   isMatchingHeldItem,
   campStartBeat,
   zonesPresentation,
@@ -177,7 +174,6 @@ export function InteractiveRosterSlotButton({
           exitKind={exitKind}
           shuffleSides={shuffleSides}
           showsCharacterProgression={showsCharacterProgression}
-          showsCharacterSkills={showsCharacterSkills}
           campStartBeat={campStartBeat}
         />
         {!zonesShown && presentation === "mergeTarget" && (

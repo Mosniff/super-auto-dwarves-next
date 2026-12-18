@@ -30,7 +30,6 @@
     "dayLabel": "{day}日目",
     "phaseCamp": "ショップ",
     "phaseAdventure": "冒険",
-    "characterSkillLabel": "{skill}{value}",
     "adventureRollResult": "出目{rolledValue}（{chancePercent}以下で成功）",
     "phaseBattle": "バトル",
     "deleteSaveTitle": "このセーブデータをさくじょしますか？",

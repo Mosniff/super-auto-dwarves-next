@@ -358,7 +358,8 @@ describe("AdventureScreen", () => {
     }).toEqual({ gainShown: "+2", lossShown: "−3", lossGold: "-3" });
   });
 
-  it("AS8: the roster's cards show skill badges on the adventure (Phase 17 A6a)", () => {
+  // deliberate assertion rewrite: the skill badges are removed (the human: skills will be shown elsewhere later), so the adventure's cards show none (before: Urist showed a Mining 3 badge; after: no card shows a skill badge) — Phase 17 A6b-2
+  it("AS8: the roster's cards show no skill badges on the adventure (Phase 17 A6a; badges removed in A6b-2)", () => {
     const skilledRoster: CampRoster = [
       buildTestCharacter({
         id: "urist",
@@ -381,7 +382,7 @@ describe("AdventureScreen", () => {
           skillBadge.getAttribute("aria-label"),
         ],
       ),
-    ).toEqual([["mining", "Mining 3"]]);
+    ).toEqual([]);
   });
 
   it("AS9: a choice arriving starts the reveal, a success stamps SUCCESS, and a re-render with the same choice never replays it (Phase 17 A6b)", () => {

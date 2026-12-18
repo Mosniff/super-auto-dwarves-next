@@ -30,7 +30,6 @@
     "dayLabel": "Day {day}",
     "phaseCamp": "Shop",
     "phaseAdventure": "Adventure",
-    "characterSkillLabel": "{skill} {value}",
     "adventureRollResult": "Rolled {rolledValue}: {chancePercent} or less succeeds",
     "phaseBattle": "Battle",
     "deleteSaveTitle": "Delete this save?",

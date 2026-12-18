@@ -115,8 +115,8 @@ describe("locale message parity", () => {
     "setOut",
     // deliberate test-data update: the stand-in adventure screen's odds and roll texts (Phase 17 A5c)
     // deliberate test-data update: the stand-in's odds text goes (the option rows show the chance themselves) and the skill badge's label arrives (before: adventureOptionChance, adventureRollResult; after: adventureRollResult, characterSkillLabel) — Phase 17 A6a
+    // deliberate test-data update: the skill badges are removed, and their label with them (before: adventureRollResult, characterSkillLabel; after: adventureRollResult) — Phase 17 A6b-2
     "adventureRollResult",
-    "characterSkillLabel",
     "levelPill",
     "experienceBarMax",
     "experienceBarLabel",

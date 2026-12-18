@@ -500,41 +500,4 @@ describe("CharacterCard", () => {
       fallbackName: true,
     });
   });
-
-  it("SB1: skill badges show only when asked, one per skill above 0, passives included (Phase 17)", () => {
-    // a level 2 Urist with stored Diplomacy 1: Mining 2 from Dirt Lord
-    const skilledCharacter = buildTestCharacter({
-      characterTemplateId: "urist",
-      experience: 3,
-      skills: { diplomacy: 1 },
-    });
-
-    const { unmount } = renderWithMessages(
-      <CharacterCard character={skilledCharacter} />,
-    );
-    const badgesWithoutTheOption = document.querySelectorAll(
-      "[data-character-skill]",
-    ).length;
-    unmount();
-    renderWithMessages(
-      <CharacterCard character={skilledCharacter} showSkillBadges />,
-    );
-
-    expect({
-      badgesWithoutTheOption,
-      badges: Array.from(
-        document.querySelectorAll("[data-character-skill]"),
-      ).map((skillBadge) => [
-        skillBadge.getAttribute("data-character-skill"),
-        skillBadge.getAttribute("data-character-skill-value"),
-        skillBadge.getAttribute("aria-label"),
-      ]),
-    }).toEqual({
-      badgesWithoutTheOption: 0,
-      badges: [
-        ["mining", "2", "Mining 2"],
-        ["diplomacy", "1", "Diplomacy 1"],
-      ],
-    });
-  });
 });

@@ -141,7 +141,6 @@ export function AdventureScreen({
     <GameScreenShell
       gamePhase="adventurePhase"
       playerBenchCharacters={expeditionRoster}
-      showsPlayerCharacterSkills
       playerRosterLeadingControls={<SpoilsPouch pendingGold={pendingGold} />}
     >
       <section

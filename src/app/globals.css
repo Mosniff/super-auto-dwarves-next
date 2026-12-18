@@ -2893,37 +2893,6 @@ ul:has(> [data-log-line-emphasis="outcome"]) {
   }
 }
 
-/* Phase 17 skill badges: one per skill (a pickaxe for Mining, a speech
-   bubble for Diplomacy) with its value, top-left of the portrait, on the
-   adventure only. Sized like the armour badge and the stat pills (the
-   same cqw values as --text-card-armour and --spacing-card-pill-*, written
-   out because the theme is inline). The human tunes them. */
-:root {
-  --character-skill-badge-gap: 1cqw;
-  --character-skill-badge-padding: 1.5cqw 2.5cqw;
-  --character-skill-badge-radius: 1.5cqw;
-  --character-skill-badge-background: rgb(21 24 27 / 0.8);
-  --character-skill-badge-colour: var(--color-parchment-50);
-  --character-skill-badge-font-size: 8cqw;
-  --character-skill-badge-icon-size: 1em;
-}
-[data-character-skill] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15em;
-  padding: var(--character-skill-badge-padding);
-  border-radius: var(--character-skill-badge-radius);
-  background: var(--character-skill-badge-background);
-  color: var(--character-skill-badge-colour);
-  font-size: var(--character-skill-badge-font-size);
-  font-weight: 700;
-  line-height: 1;
-}
-[data-character-skill] svg {
-  width: var(--character-skill-badge-icon-size);
-  height: var(--character-skill-badge-icon-size);
-}
-
 /* Phase 17 spoils pouch: the adventure's pending gold, where camp has the
    money pile. Reuses the money pile's sack image for now (a smaller sack
    can replace it), its Cinzel face and its ink shadow. */
