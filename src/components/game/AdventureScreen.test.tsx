@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import {
+  act,
   fireEvent,
   renderWithMessages,
   screen,
@@ -9,6 +10,12 @@ import {
 import type { CampRoster } from "@/lib/game/campRoster";
 import type { AdventureResolution } from "@/lib/game/expedition";
 import { buildTestCharacter } from "@/test/characterFixtures";
+import {
+  ADVENTURE_REVEAL_START_DELAY_MS,
+  ADVENTURE_REVEAL_STAMP_DELAY_MS,
+  ADVENTURE_REVEAL_TEXT_DELAY_MS,
+  ADVENTURE_REVEAL_TUMBLE_MS,
+} from "./adventureReveal";
 import { AdventureScreen } from "./AdventureScreen";
 import { GameScreen } from "./GameScreen";
 import { PhaseAdvanceButton } from "./PhaseAdvanceButton";
@@ -26,6 +33,7 @@ const expeditionRoster: CampRoster = [
 ];
 
 // deliberate test-helper rewrite: the screen now takes the pending gold, and the roster can be passed (before: resolution and action only; after: also pendingGold, default 0, and the roster, default expeditionRoster) — Phase 17 A6a
+// deliberate test-helper rewrite: the element is built by buildAdventureElement, so a test can re-render the screen with new props (before: renderAdventure returned the render result of inline JSX; after: the same JSX from buildAdventureElement, and the render result also carries rerenderAdventure) — Phase 17 A6b
 function renderAdventure(
   resolution: AdventureResolution | null,
   chooseAdventureOptionAction: (
@@ -34,7 +42,36 @@ function renderAdventure(
   pendingGold = 0,
   roster: CampRoster = expeditionRoster,
 ) {
-  return renderWithMessages(
+  const renderResult = renderWithMessages(
+    buildAdventureElement(
+      resolution,
+      chooseAdventureOptionAction,
+      pendingGold,
+      roster,
+    ),
+  );
+
+  function rerenderAdventure(nextResolution: AdventureResolution | null) {
+    renderResult.rerender(
+      buildAdventureElement(
+        nextResolution,
+        chooseAdventureOptionAction,
+        pendingGold,
+        roster,
+      ),
+    );
+  }
+
+  return { ...renderResult, rerenderAdventure };
+}
+
+function buildAdventureElement(
+  resolution: AdventureResolution | null,
+  chooseAdventureOptionAction: (formData: FormData) => Promise<void>,
+  pendingGold: number,
+  roster: CampRoster,
+) {
+  return (
     <GameScreen
       phase="adventurePhase"
       header={
@@ -52,11 +89,43 @@ function renderAdventure(
         revision={8}
         chooseAdventureOptionAction={chooseAdventureOptionAction}
       />
-    </GameScreen>,
+    </GameScreen>
   );
 }
 
+// What the reveal shows at a moment (Phase 17 A6b).
+function observeReveal() {
+  const stamp = document.querySelector("[data-adventure-stamp]");
+  return {
+    stage: document
+      .querySelector("[data-adventure-resolution]")
+      ?.getAttribute("data-adventure-reveal-stage"),
+    optionButtons: document.querySelectorAll("[data-adventure-option]").length,
+    diceFaces: Array.from(
+      document.querySelectorAll("[data-adventure-die]"),
+    ).map((die) => die.getAttribute("data-adventure-die-face")),
+    target:
+      document.querySelector("[data-adventure-roll-target]")?.textContent ??
+      null,
+    roll: document.querySelector("[data-adventure-roll]")?.textContent ?? null,
+    stamp:
+      stamp === null
+        ? null
+        : [stamp.getAttribute("data-adventure-stamp"), stamp.textContent],
+    outcomeText:
+      document.querySelector("[data-adventure-resolution-text]")?.textContent ??
+      null,
+    isAdvanceDisabled: screen
+      .getByRole("button", { name: "To battle" })
+      .hasAttribute("disabled"),
+  };
+}
+
 describe("AdventureScreen", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   // deliberate assertion rewrite: each option now shows its chance in its own element ("100%" for an option without a check) and chips for what the chance is made of, and is named by its label and chance (before: "Dig through (30% chance)" / "Go around" as button text, data-adventure-option-odds "30" / "certain"; after: data-adventure-option-chance "30" / "100", the chips, and accessible names "Dig through, 30% chance" / "Go around, 100% chance") — Phase 17 A6a
   it("AS1: shows the event's title and text, and one option row per option with its chance and chips (100% and no chips without a check)", () => {
     renderAdventure(null);
@@ -120,7 +189,9 @@ describe("AdventureScreen", () => {
     ]).toEqual(["go-around", "8"]);
   });
 
-  it("AS3: once chosen, the options are gone and the roll and the outcome text show", () => {
+  // deliberate assertion rewrite: the result is now revealed in stages — the dice at rest, tumbling, landed on the roll beside the target, the stamp, then the outcome text — and the advance waits for the end (before: the roll and the failure text showed at once; after: each stage is observed as fake time passes the reveal's constants) — Phase 17 A6b
+  it("AS3: once chosen, the options are gone and the reveal plays: dice at rest, tumbling, landed beside the target, the stamp, then the outcome text, and only then the advance", () => {
+    vi.useFakeTimers();
     renderAdventure({
       optionId: "dig-through",
       optionRoll: {
@@ -132,20 +203,68 @@ describe("AdventureScreen", () => {
       affectedCharacterIdsByOutcome: [["dwarf-1"]],
     });
 
-    expect({
-      optionButtons: document.querySelectorAll("[data-adventure-option]")
-        .length,
-      roll: document.querySelector("[data-adventure-roll]")?.textContent,
-      failureText: screen.queryByText("The rubble won't budge.") !== null,
-      succeeded: document
-        .querySelector("[data-adventure-resolution]")
-        ?.getAttribute("data-adventure-resolution-succeeded"),
-    }).toEqual({
+    const observations = [observeReveal()];
+    for (const stageLengthMs of [
+      ADVENTURE_REVEAL_START_DELAY_MS,
+      ADVENTURE_REVEAL_TUMBLE_MS,
+      ADVENTURE_REVEAL_STAMP_DELAY_MS,
+      ADVENTURE_REVEAL_TEXT_DELAY_MS,
+    ]) {
+      act(() => {
+        vi.advanceTimersByTime(stageLengthMs);
+      });
+      observations.push(observeReveal());
+    }
+
+    const landed = {
       optionButtons: 0,
+      diceFaces: ["60", "4"],
+      target: "Needs 30 or less",
       roll: "Rolled 64: 30 or less succeeds",
-      failureText: true,
-      succeeded: "false",
-    });
+    };
+    expect(observations).toEqual([
+      {
+        stage: "waiting",
+        optionButtons: 0,
+        diceFaces: ["", ""],
+        target: null,
+        roll: "",
+        stamp: null,
+        outcomeText: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        stage: "tumbling",
+        optionButtons: 0,
+        diceFaces: ["30", "5"],
+        target: null,
+        roll: "",
+        stamp: null,
+        outcomeText: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        ...landed,
+        stage: "landed",
+        stamp: null,
+        outcomeText: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        ...landed,
+        stage: "stamped",
+        stamp: ["failure", "Failed"],
+        outcomeText: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        ...landed,
+        stage: "settled",
+        stamp: ["failure", "Failed"],
+        outcomeText: "The rubble won't budge.",
+        isAdvanceDisabled: false,
+      },
+    ]);
   });
 
   it("AS4: a certain option shows its success text and no roll", () => {
@@ -263,5 +382,53 @@ describe("AdventureScreen", () => {
         ],
       ),
     ).toEqual([["mining", "Mining 3"]]);
+  });
+
+  it("AS9: a choice arriving starts the reveal, a success stamps SUCCESS, and a re-render with the same choice never replays it (Phase 17 A6b)", () => {
+    vi.useFakeTimers();
+    const successfulDig: AdventureResolution = {
+      optionId: "dig-through",
+      optionRoll: {
+        rollKind: "rolled",
+        chancePercent: 30,
+        rolledValue: 12,
+        succeeded: true,
+      },
+      affectedCharacterIdsByOutcome: [["dwarf-1"]],
+    };
+    const { rerenderAdventure } = renderAdventure(null);
+
+    rerenderAdventure(successfulDig);
+    const stageOnArrival = observeReveal().stage;
+
+    act(() => {
+      vi.advanceTimersByTime(
+        ADVENTURE_REVEAL_START_DELAY_MS +
+          ADVENTURE_REVEAL_TUMBLE_MS +
+          ADVENTURE_REVEAL_STAMP_DELAY_MS +
+          ADVENTURE_REVEAL_TEXT_DELAY_MS,
+      );
+    });
+    const settled = observeReveal();
+
+    rerenderAdventure({ ...successfulDig });
+    act(() => {
+      vi.advanceTimersByTime(ADVENTURE_REVEAL_START_DELAY_MS);
+    });
+
+    expect({
+      stageOnArrival,
+      settled: [
+        settled.stage,
+        settled.diceFaces,
+        settled.stamp,
+        settled.isAdvanceDisabled,
+      ],
+      afterRerender: [observeReveal().stage, observeReveal().isAdvanceDisabled],
+    }).toEqual({
+      stageOnArrival: "waiting",
+      settled: ["settled", ["10", "2"], ["success", "Success"], false],
+      afterRerender: ["settled", false],
+    });
   });
 });

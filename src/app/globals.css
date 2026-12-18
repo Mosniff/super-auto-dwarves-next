@@ -2754,6 +2754,145 @@ ul:has(> [data-log-line-emphasis="outcome"]) {
   color: var(--adventure-chip-none-colour);
 }
 
+/* Phase 17 A6b, the adventure's reveal (the human's design, from the
+   mockup): two ten-sided dice (tens and units) wobble while their faces
+   flicker, settle with a small bounce when they land on the roll, the
+   target shows beside them, then a SUCCESS / FAILED stamp slams down (the
+   shop's SOLD stamp's look) and the outcome text fades in. The stage
+   timings are in adventureReveal.ts; the animation lengths here go through
+   the animation tempo, and only play without a reduced-motion preference
+   (which also skips straight to the settled reveal). Every value is the
+   human's to tune. */
+:root {
+  --adventure-dice-gap: 0.5rem;
+  --adventure-die-size: clamp(2.75rem, 4vw, 3.75rem);
+  --adventure-die-shape: polygon(
+    50% 0%,
+    96% 28%,
+    96% 72%,
+    50% 100%,
+    4% 72%,
+    4% 28%
+  );
+  --adventure-die-background: #f4ead6;
+  --adventure-die-edge: #8a6a3a;
+  --adventure-die-ink: #2c1f10;
+  --adventure-die-face-size: clamp(1rem, 1.5vw, 1.375rem);
+  --adventure-die-tumble-period: 260ms;
+  --adventure-die-land-duration: 260ms;
+  --adventure-roll-target-size: clamp(0.875rem, 1vw, 1.0625rem);
+  --adventure-roll-target-colour: #5a4426;
+  --adventure-stamp-size: clamp(1.25rem, 2vw, 2rem);
+  --adventure-stamp-rotation: -8deg;
+  --adventure-stamp-success-ink: #2f6b25;
+  --adventure-stamp-failure-ink: #a2321c;
+  --adventure-stamp-duration: 280ms;
+  --adventure-outcome-fade-duration: 300ms;
+}
+[data-adventure-die] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--adventure-die-size);
+  height: var(--adventure-die-size);
+  clip-path: var(--adventure-die-shape);
+  background: linear-gradient(
+    160deg,
+    var(--adventure-die-background) 55%,
+    var(--adventure-die-edge)
+  );
+  font-family: var(--font-cinzel), serif;
+  font-weight: 900;
+  font-size: var(--adventure-die-face-size);
+  line-height: 1;
+  color: var(--adventure-die-ink);
+}
+[data-adventure-roll-target] {
+  font-size: var(--adventure-roll-target-size);
+  font-style: italic;
+  color: var(--adventure-roll-target-colour);
+}
+[data-adventure-stamp] {
+  font-family: var(--font-cinzel), serif;
+  font-weight: 900;
+  font-size: var(--adventure-stamp-size);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  border: 0.12em solid currentColor;
+  border-radius: 0.15em;
+  padding: 0.05em 0.35em;
+  rotate: var(--adventure-stamp-rotation);
+  opacity: 0.9;
+}
+[data-adventure-stamp="success"] {
+  color: var(--adventure-stamp-success-ink);
+}
+[data-adventure-stamp="failure"] {
+  color: var(--adventure-stamp-failure-ink);
+}
+[data-adventure-resolution-text] {
+  font-size: var(--adventure-scene-body-size);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes adventure-die-tumble {
+    from {
+      transform: translateY(-12%) rotate(-24deg);
+    }
+    to {
+      transform: translateY(8%) rotate(22deg);
+    }
+  }
+  @keyframes adventure-die-land {
+    from {
+      transform: scale(1.15);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes adventure-stamp-slam {
+    from {
+      opacity: 0;
+      scale: 1.8;
+    }
+    to {
+      opacity: 0.9;
+      scale: 1;
+    }
+  }
+  @keyframes adventure-outcome-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  [data-adventure-reveal-stage="tumbling"] [data-adventure-die] {
+    animation: adventure-die-tumble
+      calc(var(--adventure-die-tumble-period) * var(--animation-tempo, 1))
+      ease-in-out infinite alternate;
+  }
+  [data-adventure-reveal-stage="tumbling"] [data-adventure-die="units"] {
+    animation-direction: alternate-reverse;
+  }
+  [data-adventure-reveal-stage="landed"] [data-adventure-die] {
+    animation: adventure-die-land
+      calc(var(--adventure-die-land-duration) * var(--animation-tempo, 1))
+      ease-out;
+  }
+  [data-adventure-stamp] {
+    animation: adventure-stamp-slam
+      calc(var(--adventure-stamp-duration) * var(--animation-tempo, 1)) ease-in;
+  }
+  [data-adventure-resolution-text] {
+    animation: adventure-outcome-fade
+      calc(var(--adventure-outcome-fade-duration) * var(--animation-tempo, 1))
+      ease-out;
+  }
+}
+
 /* Phase 17 skill badges: one per skill (a pickaxe for Mining, a speech
    bubble for Diplomacy) with its value, top-left of the portrait, on the
    adventure only. Sized like the armour badge and the stat pills (the

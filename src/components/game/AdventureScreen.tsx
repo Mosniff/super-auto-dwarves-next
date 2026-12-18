@@ -1,7 +1,17 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { useReducedMotion } from "motion/react";
+import {
+  ADVENTURE_DICE_FLICKER_MS,
+  adventureRevealTimeline,
+  flickerDiceFaces,
+  hasAdventureRevealReached,
+  initialAdventureRevealStage,
+  percentileDiceFaces,
+  type AdventureRevealStage,
+} from "@/components/game/adventureReveal";
 import { GameScreenShell } from "@/components/game/GameScreenShell";
 import { useReportPhaseAdvanceAvailability } from "@/components/game/phaseAdvanceAvailability";
 import { SpoilsPouch } from "@/components/game/SpoilsPouch";
@@ -13,6 +23,7 @@ import {
 import {
   adventureOptionOddsBreakdown,
   type AdventureOddsContribution,
+  type AdventureOptionRoll,
 } from "@/lib/game/adventureOdds";
 import type { CampRoster } from "@/lib/game/campRoster";
 import type { AdventureResolution } from "@/lib/game/expedition";
@@ -35,9 +46,12 @@ interface AdventureScreenProps {
 // without a check shows 100%. The chance comes from the same pure function
 // the server rolls against. The roster slab shows the expedition roster
 // with skill badges, and the spoils pouch (the pending gold) where camp
-// has the money pile. Once chosen, the result shows as plain text for now
-// (the dice reveal is a later block). The advance button is available only
-// once an option has been chosen (no skipping).
+// has the money pile. Once chosen, the options give way to the reveal
+// (adventureReveal.ts): the dice tumble and land beside the target, a
+// SUCCESS / FAILED stamp, then the outcome text. It replays on every load
+// (the human's call) but not on a re-render with the same choice. The
+// advance button is available only once the reveal has settled (no
+// skipping).
 export function AdventureScreen({
   expeditionRoster,
   adventureEventId,
@@ -47,12 +61,55 @@ export function AdventureScreen({
   chooseAdventureOptionAction,
 }: AdventureScreenProps) {
   const t = useTranslations("adventure");
-  const tCommon = useTranslations("common");
   const [isSubmittingChoice, startChoiceTransition] = useTransition();
+
+  // Decided once, on the screen's first render (as camp's start sequence).
+  const prefersReducedMotion = useReducedMotion();
+  const [revealsWithoutMotion] = useState(() => prefersReducedMotion === true);
+
+  // The reveal's progress, tagged with the choice it belongs to: a choice
+  // arriving (or the screen loading with one) starts at its initial stage,
+  // and a re-render with the same choice keeps its progress.
+  const [revealProgress, setRevealProgress] = useState<{
+    optionId: string;
+    stage: AdventureRevealStage;
+  } | null>(null);
+  const chosenOptionId = resolution?.optionId ?? null;
+  const chosenRollKind = resolution?.optionRoll.rollKind ?? null;
+  const revealStage: AdventureRevealStage | null =
+    resolution === null
+      ? null
+      : revealProgress !== null &&
+          revealProgress.optionId === resolution.optionId
+        ? revealProgress.stage
+        : initialAdventureRevealStage(
+            resolution.optionRoll.rollKind,
+            revealsWithoutMotion,
+          );
+
+  useEffect(() => {
+    if (chosenOptionId === null || chosenRollKind === null) {
+      return;
+    }
+    const timeoutIds = adventureRevealTimeline(
+      chosenRollKind,
+      revealsWithoutMotion,
+    ).map((timelineEvent) =>
+      window.setTimeout(() => {
+        setRevealProgress({
+          optionId: chosenOptionId,
+          stage: timelineEvent.stage,
+        });
+      }, timelineEvent.atMs),
+    );
+    return () => {
+      timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
+    };
+  }, [chosenOptionId, chosenRollKind, revealsWithoutMotion]);
 
   useReportPhaseAdvanceAvailability(
     "adventurePhase",
-    resolution !== null && !isSubmittingChoice,
+    revealStage === "settled" && !isSubmittingChoice,
   );
 
   const adventureEvent = findAdventureEvent(adventureEventId);
@@ -130,6 +187,7 @@ export function AdventureScreen({
                 data-adventure-resolution-succeeded={String(
                   resolutionSucceeded,
                 )}
+                data-adventure-reveal-stage={revealStage ?? undefined}
                 className="flex flex-col gap-(--adventure-scene-parchment-gap)"
               >
                 {chosenOption !== undefined && (
@@ -139,27 +197,110 @@ export function AdventureScreen({
                     )}
                   </p>
                 )}
-                {resolution.optionRoll.rollKind === "rolled" && (
-                  <p data-adventure-roll>
-                    {tCommon("adventureRollResult", {
-                      rolledValue: resolution.optionRoll.rolledValue,
-                      chancePercent: resolution.optionRoll.chancePercent,
-                    })}
+                {resolution.optionRoll.rollKind === "rolled" &&
+                  revealStage !== null && (
+                    <AdventureDiceReveal
+                      optionRoll={resolution.optionRoll}
+                      revealStage={revealStage}
+                    />
+                  )}
+                {revealStage === "settled" && (
+                  <p data-adventure-resolution-text>
+                    {t(
+                      `${adventureEventId}.options.${resolution.optionId}.${
+                        resolutionSucceeded ? "success" : "failure"
+                      }`,
+                    )}
                   </p>
                 )}
-                <p>
-                  {t(
-                    `${adventureEventId}.options.${resolution.optionId}.${
-                      resolutionSucceeded ? "success" : "failure"
-                    }`,
-                  )}
-                </p>
               </div>
             )}
           </div>
         </div>
       </section>
     </GameScreenShell>
+  );
+}
+
+interface AdventureDiceRevealProps {
+  optionRoll: Extract<AdventureOptionRoll, { rollKind: "rolled" }>;
+  revealStage: AdventureRevealStage;
+}
+
+// The dice, the target beside them and the stamp. The dice are blank at
+// rest, flicker while they tumble and show the roll once landed; screen
+// readers get the roll as one sentence once the dice land.
+function AdventureDiceReveal({
+  optionRoll,
+  revealStage,
+}: AdventureDiceRevealProps) {
+  const tCommon = useTranslations("common");
+  const tScreen = useTranslations("adventureScreen");
+  const [flickerCount, setFlickerCount] = useState(0);
+
+  useEffect(() => {
+    if (revealStage !== "tumbling") {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setFlickerCount((count) => count + 1);
+    }, ADVENTURE_DICE_FLICKER_MS);
+    return () => window.clearInterval(intervalId);
+  }, [revealStage]);
+
+  const hasLanded = hasAdventureRevealReached(revealStage, "landed");
+  const shownFaces = hasLanded
+    ? percentileDiceFaces(optionRoll.rolledValue)
+    : revealStage === "tumbling"
+      ? flickerDiceFaces(flickerCount)
+      : { tensFace: "", unitsFace: "" };
+
+  return (
+    <div
+      data-adventure-dice-tray
+      className="flex flex-wrap items-center gap-(--adventure-dice-gap)"
+    >
+      <span
+        data-adventure-dice
+        aria-hidden="true"
+        className="flex items-center gap-(--adventure-dice-gap)"
+      >
+        <span
+          data-adventure-die="tens"
+          data-adventure-die-face={shownFaces.tensFace}
+        >
+          {shownFaces.tensFace}
+        </span>
+        <span
+          data-adventure-die="units"
+          data-adventure-die-face={shownFaces.unitsFace}
+        >
+          {shownFaces.unitsFace}
+        </span>
+      </span>
+      {hasLanded && (
+        <span data-adventure-roll-target aria-hidden="true">
+          {tScreen("rollTarget", { chancePercent: optionRoll.chancePercent })}
+        </span>
+      )}
+      {hasAdventureRevealReached(revealStage, "stamped") && (
+        <span
+          data-adventure-stamp={optionRoll.succeeded ? "success" : "failure"}
+        >
+          {optionRoll.succeeded
+            ? tScreen("stampSuccess")
+            : tScreen("stampFailure")}
+        </span>
+      )}
+      <p data-adventure-roll aria-live="polite" className="sr-only">
+        {hasLanded
+          ? tCommon("adventureRollResult", {
+              rolledValue: optionRoll.rolledValue,
+              chancePercent: optionRoll.chancePercent,
+            })
+          : ""}
+      </p>
+    </div>
   );
 }
 

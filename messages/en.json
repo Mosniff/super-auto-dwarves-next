@@ -98,7 +98,10 @@
     "statHp": "hp",
     "statArmour": "armour",
     "spoilsLabel": "Spoils",
-    "spoilsAriaLabel": "Spoils for the next camp: {gold} gold"
+    "spoilsAriaLabel": "Spoils for the next camp: {gold} gold",
+    "rollTarget": "Needs {chancePercent} or less",
+    "stampSuccess": "Success",
+    "stampFailure": "Failed"
   },
   "adventure": {
     "placeholder-collapsed-tunnel": {

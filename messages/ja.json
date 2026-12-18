@@ -98,7 +98,10 @@
     "statHp": "HP",
     "statArmour": "アーマー",
     "spoilsLabel": "戦利品",
-    "spoilsAriaLabel": "次のキャンプへの戦利品：{gold}ゴールド"
+    "spoilsAriaLabel": "次のキャンプへの戦利品：{gold}ゴールド",
+    "rollTarget": "{chancePercent}以下で成功",
+    "stampSuccess": "成功",
+    "stampFailure": "失敗"
   },
   "adventure": {
     "placeholder-collapsed-tunnel": {
