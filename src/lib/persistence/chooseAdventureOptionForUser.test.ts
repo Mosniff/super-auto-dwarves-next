@@ -140,6 +140,7 @@ describe("chooseAdventureOptionForUser", () => {
     });
   });
 
+  // deliberate assertion rewrite: the saved resolution also keeps the expedition roster and pending gold from before the choice (before: optionId, optionRoll, affectedCharacterIdsByOutcome; after: also expeditionRosterBeforeChoice: the fixture roster, pendingGoldBeforeChoice: 0) — Phase 17 A6c-1
   it("CH4: an accepted choice is saved with its resolution, conditionally on the loaded revision", async () => {
     const { gameRepository, savedCalls } = buildFakeGameRepository(
       buildRecord("adventurePhase"),
@@ -165,6 +166,8 @@ describe("chooseAdventureOptionForUser", () => {
             optionId: "go-around",
             optionRoll: { rollKind: "certain" },
             affectedCharacterIdsByOutcome: [],
+            expeditionRosterBeforeChoice: fixtureCampRoster,
+            pendingGoldBeforeChoice: 0,
           },
           expectedRevision: 5,
         },

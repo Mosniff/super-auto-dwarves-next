@@ -118,6 +118,44 @@ describe("parsePersistedExpedition", () => {
     ).toEqual(malformedExpeditions.map(() => true));
   });
 
+  it("PX7: a resolution needs a valid roster and integer pending gold from before the choice (Phase 17 A6c)", () => {
+    const { expeditionRosterBeforeChoice, ...resolutionWithoutRoster } =
+      fullExpedition.resolution ?? buildTestAdventureResolution();
+    void expeditionRosterBeforeChoice;
+    const malformedResolutions: unknown[] = [
+      resolutionWithoutRoster,
+      { ...fullExpedition.resolution, expeditionRosterBeforeChoice: [null] },
+      { ...fullExpedition.resolution, pendingGoldBeforeChoice: undefined },
+      { ...fullExpedition.resolution, pendingGoldBeforeChoice: 0.5 },
+    ];
+
+    expect({
+      malformedThrow: malformedResolutions.map((malformedResolution) =>
+        doesParseThrow(() =>
+          parsePersistedExpedition({
+            ...fullExpedition,
+            resolution: malformedResolution,
+          }),
+        ),
+      ),
+      validComesBack: parsePersistedExpedition({
+        ...fullExpedition,
+        resolution: {
+          ...fullExpedition.resolution,
+          expeditionRosterBeforeChoice: expeditionRosterWithOneDwarf,
+          pendingGoldBeforeChoice: -1,
+        },
+      })?.resolution,
+    }).toEqual({
+      malformedThrow: [true, true, true, true],
+      validComesBack: {
+        ...fullExpedition.resolution,
+        expeditionRosterBeforeChoice: expeditionRosterWithOneDwarf,
+        pendingGoldBeforeChoice: -1,
+      },
+    });
+  });
+
   it("PX6: a stored expedition from before enemy damage was removed still loads, its leftover battle modifiers dropped", () => {
     expect(
       parsePersistedExpedition({ ...fullExpedition, battleModifiers: [] }),

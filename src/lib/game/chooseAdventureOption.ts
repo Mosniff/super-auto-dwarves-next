@@ -95,6 +95,8 @@ export function chooseAdventureOption(
           affectedCharacterIdsByOutcome: outcomeReports.map(
             (outcomeReport) => outcomeReport.affectedCharacterIds,
           ),
+          expeditionRosterBeforeChoice: expedition.expeditionRoster,
+          pendingGoldBeforeChoice: expedition.pendingGold,
         },
       },
     },

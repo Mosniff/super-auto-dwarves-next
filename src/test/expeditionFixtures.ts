@@ -26,6 +26,8 @@ export function buildTestAdventureResolution(
     optionId: "fixture-option",
     optionRoll: { rollKind: "certain" },
     affectedCharacterIdsByOutcome: [],
+    expeditionRosterBeforeChoice: createEmptyCampRoster(),
+    pendingGoldBeforeChoice: 0,
     ...overrides,
   };
 }

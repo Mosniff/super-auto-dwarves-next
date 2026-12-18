@@ -61,9 +61,15 @@ function parseResolution(
       "Persisted adventure resolution must be an object or null.",
     );
   }
-  const { optionId, optionRoll, affectedCharacterIdsByOutcome } =
-    persistedResolution;
+  const {
+    optionId,
+    optionRoll,
+    affectedCharacterIdsByOutcome,
+    expeditionRosterBeforeChoice,
+    pendingGoldBeforeChoice,
+  } = persistedResolution;
   if (
+    !isInteger(pendingGoldBeforeChoice) ||
     !isNonEmptyString(optionId) ||
     !isValidOptionRoll(optionRoll) ||
     !Array.isArray(affectedCharacterIdsByOutcome) ||
@@ -81,6 +87,12 @@ function parseResolution(
     affectedCharacterIdsByOutcome: affectedCharacterIdsByOutcome.map(
       (affectedCharacterIds: string[]) => [...affectedCharacterIds],
     ),
+    // the roster as it was before the choice (Phase 17 A6c), validated
+    // like any stored roster
+    expeditionRosterBeforeChoice: parsePersistedCampRoster(
+      expeditionRosterBeforeChoice,
+    ),
+    pendingGoldBeforeChoice,
   };
 }
 

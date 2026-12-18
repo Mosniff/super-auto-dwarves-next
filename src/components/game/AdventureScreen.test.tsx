@@ -201,6 +201,9 @@ describe("AdventureScreen", () => {
         succeeded: false,
       },
       affectedCharacterIdsByOutcome: [["dwarf-1"]],
+      // deliberate test-data update: the resolution carries the state from before the choice (before: optionId, optionRoll and the targets only; after: also expeditionRosterBeforeChoice and pendingGoldBeforeChoice) — Phase 17 A6c-1
+      expeditionRosterBeforeChoice: expeditionRoster,
+      pendingGoldBeforeChoice: 0,
     });
 
     const observations = [observeReveal()];
@@ -272,6 +275,9 @@ describe("AdventureScreen", () => {
       optionId: "go-around",
       optionRoll: { rollKind: "certain" },
       affectedCharacterIdsByOutcome: [],
+      // deliberate test-data update: the resolution carries the state from before the choice (before: optionId, optionRoll and the targets only; after: also expeditionRosterBeforeChoice and pendingGoldBeforeChoice) — Phase 17 A6c-1
+      expeditionRosterBeforeChoice: expeditionRoster,
+      pendingGoldBeforeChoice: 0,
     });
 
     expect({
@@ -291,6 +297,9 @@ describe("AdventureScreen", () => {
       optionId: "go-around",
       optionRoll: { rollKind: "certain" },
       affectedCharacterIdsByOutcome: [],
+      // deliberate test-data update: the resolution carries the state from before the choice (before: optionId, optionRoll and the targets only; after: also expeditionRosterBeforeChoice and pendingGoldBeforeChoice) — Phase 17 A6c-1
+      expeditionRosterBeforeChoice: expeditionRoster,
+      pendingGoldBeforeChoice: 0,
     });
 
     expect({
@@ -395,7 +404,11 @@ describe("AdventureScreen", () => {
         rolledValue: 12,
         succeeded: true,
       },
-      affectedCharacterIdsByOutcome: [["dwarf-1"]],
+      // deliberate test-data update: one target list per success outcome — the experience and then the gold (before: [["dwarf-1"]], one list for two outcomes; after: [["dwarf-1"], []]) — Phase 17 A6c-1
+      affectedCharacterIdsByOutcome: [["dwarf-1"], []],
+      // deliberate test-data update: the resolution carries the state from before the choice (before: optionId, optionRoll and the targets only; after: also expeditionRosterBeforeChoice and pendingGoldBeforeChoice) — Phase 17 A6c-1
+      expeditionRosterBeforeChoice: expeditionRoster,
+      pendingGoldBeforeChoice: 0,
     };
     const { rerenderAdventure } = renderAdventure(null);
 

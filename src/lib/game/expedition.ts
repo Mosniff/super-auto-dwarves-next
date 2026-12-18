@@ -17,11 +17,17 @@ export const MAX_ADVENTURE_SEED = 0xffffffff;
 // What the player chose and what came of it, stored so a reload shows the
 // same reveal. The outcomes themselves come from the event data
 // (adventureOutcomesForRoll); this records the roll and who each outcome
-// landed on, in order.
+// landed on, in order. Since A6c it also keeps the expedition roster and
+// pending gold from just before the choice: the reveal starts from them
+// and folds the outcomes in one at a time (adventureResolutionReveal.ts),
+// like a battle's initial state and events. No per-outcome states are
+// stored.
 export interface AdventureResolution {
   optionId: string;
   optionRoll: AdventureOptionRoll;
   affectedCharacterIdsByOutcome: string[][];
+  expeditionRosterBeforeChoice: CampRoster;
+  pendingGoldBeforeChoice: number;
 }
 
 export interface Expedition {

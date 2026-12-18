@@ -6,6 +6,7 @@ import type { CharacterAbility } from "./characterAbilities";
 import type { AdventureOption, AdventureOutcome } from "./adventureEvents";
 import {
   adventureOutcomesForRoll,
+  applyAdventureOutcomeToNamedDwarves,
   applyAdventureOutcomes,
   isCharacterDowned,
   type AdventureOutcomeState,
@@ -516,5 +517,74 @@ describe("applyAdventureOutcomes", () => {
       pendingGold: 0,
       enemyPointsChange: 0,
     });
+  });
+});
+
+describe("applyAdventureOutcomeToNamedDwarves (Phase 17 A6c)", () => {
+  it("AO16: applies one outcome to the named dwarves only, with no randomness: armour first, hp, experience, gold; enemy points change nothing shown", () => {
+    const revealState = { expeditionRoster: partyOfThree, pendingGold: 1 };
+
+    const afterDamage = applyAdventureOutcomeToNamedDwarves(
+      revealState,
+      { kind: "damage", target: { kind: "randomDwarf" }, amount: 2 },
+      ["brann", "corra"],
+      noAbility,
+    );
+    const afterExperience = applyAdventureOutcomeToNamedDwarves(
+      revealState,
+      { kind: "experience", target: { kind: "frontDwarf" }, amount: 2 },
+      ["alda"],
+      noAbility,
+    );
+    const afterGold = applyAdventureOutcomeToNamedDwarves(
+      revealState,
+      { kind: "gold", amount: -3 },
+      [],
+      noAbility,
+    );
+    const afterEnemyPoints = applyAdventureOutcomeToNamedDwarves(
+      revealState,
+      { kind: "enemyPoints", amount: 2 },
+      [],
+      noAbility,
+    );
+
+    function stats(campRoster: CampRoster, characterId: string) {
+      const character = characterInRoster(campRoster, characterId);
+      return [character?.armour, character?.hp, character?.experience];
+    }
+
+    expect({
+      damage: [
+        stats(afterDamage.expeditionRoster, "alda"),
+        stats(afterDamage.expeditionRoster, "brann"),
+        stats(afterDamage.expeditionRoster, "corra"),
+      ],
+      experience: stats(afterExperience.expeditionRoster, "alda"),
+      goldAfterGold: afterGold.pendingGold,
+      enemyPointsLeavesTheStateAlone: afterEnemyPoints === revealState,
+      inputUnchanged: revealState.expeditionRoster === partyOfThree,
+    }).toEqual({
+      damage: [
+        [1, 7, 0],
+        [1, 5, 0],
+        [0, 2, 0],
+      ],
+      experience: [1, 9, 2],
+      goldAfterGold: -2,
+      enemyPointsLeavesTheStateAlone: true,
+      inputUnchanged: true,
+    });
+  });
+
+  it("AO17: a named dwarf missing from the roster throws (a programmer error)", () => {
+    expect(() =>
+      applyAdventureOutcomeToNamedDwarves(
+        { expeditionRoster: partyOfThree, pendingGold: 0 },
+        { kind: "heal", target: { kind: "frontDwarf" }, amount: 1 },
+        ["nobody"],
+        noAbility,
+      ),
+    ).toThrow();
   });
 });

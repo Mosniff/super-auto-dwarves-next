@@ -175,6 +175,67 @@ function expeditionCharacterAfterOutcome(
   }
 }
 
+// The part of the run the adventure screen shows (Phase 17 A6c): the
+// expedition roster and the pending gold.
+export interface AdventureRevealState {
+  expeditionRoster: CampRoster;
+  pendingGold: number;
+}
+
+// One outcome applied to the dwarves already chosen for it (by id, in the
+// expedition roster), with no randomness: the server uses it once it has
+// resolved the targets, and the screen uses it to fold a stored
+// resolution's outcomes one at a time. Gold changes the pending gold;
+// enemy points change nothing shown here. A named dwarf missing from the
+// roster is a programmer error and throws.
+export function applyAdventureOutcomeToNamedDwarves(
+  revealState: AdventureRevealState,
+  outcome: AdventureOutcome,
+  affectedCharacterIds: readonly string[],
+  findAbility: (
+    character: Character,
+  ) => CharacterAbility | undefined = findCharacterAbilityForCharacter,
+): AdventureRevealState {
+  switch (outcome.kind) {
+    case "gold":
+      return {
+        ...revealState,
+        pendingGold: revealState.pendingGold + outcome.amount,
+      };
+    case "enemyPoints":
+      return revealState;
+    case "experience":
+    case "damage":
+    case "heal":
+    case "battleStat": {
+      const nextExpeditionRoster = [...revealState.expeditionRoster];
+      for (const affectedCharacterId of affectedCharacterIds) {
+        const slotIndex = nextExpeditionRoster.findIndex(
+          (character) => character?.id === affectedCharacterId,
+        );
+        const affectedCharacter = nextExpeditionRoster[slotIndex];
+        if (slotIndex === -1 || !affectedCharacter) {
+          throw new Error(
+            `No dwarf ${affectedCharacterId} in the expedition roster.`,
+          );
+        }
+        nextExpeditionRoster[slotIndex] = expeditionCharacterAfterOutcome(
+          affectedCharacter,
+          outcome,
+          findAbility,
+        );
+      }
+      return { ...revealState, expeditionRoster: nextExpeditionRoster };
+    }
+    default: {
+      const unreachableOutcome: never = outcome;
+      throw new Error(
+        `Unknown adventure outcome: ${(unreachableOutcome as AdventureOutcome).kind}`,
+      );
+    }
+  }
+}
+
 // Applies the outcomes in order, each seeing the state the previous ones
 // left (so a dwarf downed by one outcome is skipped by the next).
 export function applyAdventureOutcomes(
@@ -218,16 +279,22 @@ export function applyAdventureOutcomes(
           chooseRandomIndex,
           findAbility,
         );
-        const nextExpeditionRoster = [...currentOutcomeState.expeditionRoster];
+        const affectedCharacterIds = targetedDwarves.map(
+          (targetedDwarf) => targetedDwarf.character.id,
+        );
+        // the same step the screen folds (applyAdventureOutcomeToNamedDwarves)
+        const nextExpeditionRoster = applyAdventureOutcomeToNamedDwarves(
+          {
+            expeditionRoster: currentOutcomeState.expeditionRoster,
+            pendingGold: currentOutcomeState.pendingGold,
+          },
+          outcome,
+          affectedCharacterIds,
+          findAbility,
+        ).expeditionRoster;
         const nextCampRoster = [...currentOutcomeState.campRoster];
 
         for (const { slotIndex, character } of targetedDwarves) {
-          nextExpeditionRoster[slotIndex] = expeditionCharacterAfterOutcome(
-            character,
-            outcome,
-            findAbility,
-          );
-
           // Experience is permanent: the camp roster's dwarf in the same
           // slot gains it too.
           if (outcome.kind === "experience") {
@@ -253,12 +320,7 @@ export function applyAdventureOutcomes(
               : currentOutcomeState.campRoster,
           expeditionRoster: nextExpeditionRoster,
         };
-        outcomeReports.push({
-          outcome,
-          affectedCharacterIds: targetedDwarves.map(
-            (targetedDwarf) => targetedDwarf.character.id,
-          ),
-        });
+        outcomeReports.push({ outcome, affectedCharacterIds });
         break;
       }
       default: {

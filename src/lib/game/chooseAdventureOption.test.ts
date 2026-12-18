@@ -131,6 +131,7 @@ describe("chooseAdventureOption", () => {
     ).toThrow();
   });
 
+  // deliberate assertion rewrite: the resolution also keeps the expedition roster and pending gold from before the choice (before: optionId, optionRoll, affectedCharacterIdsByOutcome; after: also expeditionRosterBeforeChoice: the fixture roster, pendingGoldBeforeChoice: 0) — Phase 17 A6c-1
   it("CO3: a certain option applies its success outcomes: experience on both rosters, pending gold, and the resolution", () => {
     const chooseResult = choose(buildGameState("adventurePhase"), "rest");
     if (chooseResult.outcome !== "accepted") {
@@ -154,10 +155,13 @@ describe("chooseAdventureOption", () => {
         optionId: "rest",
         optionRoll: { rollKind: "certain" },
         affectedCharacterIdsByOutcome: [[], ["dwarf-1"]],
+        expeditionRosterBeforeChoice: fixtureCampRoster,
+        pendingGoldBeforeChoice: 0,
       },
     });
   });
 
+  // deliberate assertion rewrite: the resolution also keeps the expedition roster and pending gold from before the choice (before: optionId, optionRoll, affectedCharacterIdsByOutcome; after: also expeditionRosterBeforeChoice: the fixture roster, pendingGoldBeforeChoice: 0) — Phase 17 A6c-1
   it("CO4: a check is rolled from the stored seed: the same seed always gives the same roll, and its outcomes follow it", () => {
     const seededSource = createSeededChooseRandomIndex(17);
     const expectedRolledValue = seededSource(100) + 1;
@@ -185,6 +189,8 @@ describe("chooseAdventureOption", () => {
           succeeded: expectedSuccess,
         },
         affectedCharacterIdsByOutcome: [[]],
+        expeditionRosterBeforeChoice: fixtureCampRoster,
+        pendingGoldBeforeChoice: 0,
       },
       pendingGold: expectedSuccess ? 5 : -5,
     });
