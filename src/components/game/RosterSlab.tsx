@@ -11,6 +11,7 @@ import type {
   RosterSlotShuffleSides,
 } from "./rosterSlotAnimation";
 import type { CampStartSlotBeat } from "./campStartSequence";
+import type { AdventureSlotFloater } from "./adventureOutcomeBeats";
 import { CharacterInfoControl } from "./CharacterInfoControl";
 import { InteractiveRosterSlotButton } from "./InteractiveRosterSlotButton";
 import { RosterSlot } from "./RosterSlot";
@@ -96,6 +97,9 @@ interface RosterSlabProps {
   // Phase 12 battle beat animations; display-only, and only read by the
   // non-interactive slot branches (camp's interactive slots never get it).
   currentBeat?: CurrentBeatEffects;
+  // Phase 17 A6c-2, display-only: adventure outcome floaters by character
+  // id; like currentBeat, only read by the non-interactive slot branches.
+  characterAdventureFloaters?: Readonly<Record<string, AdventureSlotFloater>>;
 }
 
 export function RosterSlab({
@@ -111,6 +115,7 @@ export function RosterSlab({
   showsInfoControls = false,
   onInfoControlOpen,
   currentBeat,
+  characterAdventureFloaters,
 }: RosterSlabProps) {
   const facing = variant === "enemy" ? "left" : "right";
   // Phase 13: who dropped in this battle beat, so their bench cards leave
@@ -258,6 +263,11 @@ export function RosterSlab({
                     abilityCasterPulse={abilityCasterPulseKind(
                       currentBeat?.beatType,
                     )}
+                    adventureFloater={
+                      character
+                        ? characterAdventureFloaters?.[character.id]
+                        : undefined
+                    }
                   />
                   {character && (
                     <CharacterInfoControl
@@ -288,6 +298,11 @@ export function RosterSlab({
                   abilityCasterPulse={abilityCasterPulseKind(
                     currentBeat?.beatType,
                   )}
+                  adventureFloater={
+                    character
+                      ? characterAdventureFloaters?.[character.id]
+                      : undefined
+                  }
                 />
               )}
             </div>

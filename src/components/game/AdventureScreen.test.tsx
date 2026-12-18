@@ -11,6 +11,11 @@ import type { CampRoster } from "@/lib/game/campRoster";
 import type { AdventureResolution } from "@/lib/game/expedition";
 import { buildTestCharacter } from "@/test/characterFixtures";
 import {
+  ADVENTURE_OUTCOME_FINISH_DELAY_MS,
+  ADVENTURE_OUTCOME_START_DELAY_MS,
+  ADVENTURE_OUTCOME_STEP_MS,
+} from "./adventureOutcomeBeats";
+import {
   ADVENTURE_REVEAL_START_DELAY_MS,
   ADVENTURE_REVEAL_STAMP_DELAY_MS,
   ADVENTURE_REVEAL_TEXT_DELAY_MS,
@@ -189,6 +194,7 @@ describe("AdventureScreen", () => {
     ]).toEqual(["go-around", "8"]);
   });
 
+  // deliberate assertion rewrite: the advance now also waits for the outcomes to play on the roster after the text (before: the advance was enabled once the text showed; after: still disabled then, enabled once the one damage beat has played and finished) — Phase 17 A6c-2
   // deliberate assertion rewrite: the result is now revealed in stages — the dice at rest, tumbling, landed on the roll beside the target, the stamp, then the outcome text — and the advance waits for the end (before: the roll and the failure text showed at once; after: each stage is observed as fake time passes the reveal's constants) — Phase 17 A6b
   it("AS3: once chosen, the options are gone and the reveal plays: dice at rest, tumbling, landed beside the target, the stamp, then the outcome text, and only then the advance", () => {
     vi.useFakeTimers();
@@ -212,6 +218,7 @@ describe("AdventureScreen", () => {
       ADVENTURE_REVEAL_TUMBLE_MS,
       ADVENTURE_REVEAL_STAMP_DELAY_MS,
       ADVENTURE_REVEAL_TEXT_DELAY_MS,
+      ADVENTURE_OUTCOME_START_DELAY_MS + ADVENTURE_OUTCOME_FINISH_DELAY_MS,
     ]) {
       act(() => {
         vi.advanceTimersByTime(stageLengthMs);
@@ -258,6 +265,13 @@ describe("AdventureScreen", () => {
         stage: "stamped",
         stamp: ["failure", "Failed"],
         outcomeText: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        ...landed,
+        stage: "settled",
+        stamp: ["failure", "Failed"],
+        outcomeText: "The rubble won't budge.",
         isAdvanceDisabled: true,
       },
       {
@@ -394,6 +408,7 @@ describe("AdventureScreen", () => {
     ).toEqual([]);
   });
 
+  // deliberate assertion rewrite: the advance now also waits for the outcomes after the text, and this success has two to play (before: settled showed the advance enabled, before and after the re-render; after: still disabled at both moments, as the outcomes haven't finished) — Phase 17 A6c-2
   it("AS9: a choice arriving starts the reveal, a success stamps SUCCESS, and a re-render with the same choice never replays it (Phase 17 A6b)", () => {
     vi.useFakeTimers();
     const successfulDig: AdventureResolution = {
@@ -441,8 +456,168 @@ describe("AdventureScreen", () => {
       afterRerender: [observeReveal().stage, observeReveal().isAdvanceDisabled],
     }).toEqual({
       stageOnArrival: "waiting",
-      settled: ["settled", ["10", "2"], ["success", "Success"], false],
-      afterRerender: ["settled", false],
+      settled: ["settled", ["10", "2"], ["success", "Success"], true],
+      afterRerender: ["settled", true],
     });
+  });
+
+  const revealToTextMs =
+    ADVENTURE_REVEAL_START_DELAY_MS +
+    ADVENTURE_REVEAL_TUMBLE_MS +
+    ADVENTURE_REVEAL_STAMP_DELAY_MS +
+    ADVENTURE_REVEAL_TEXT_DELAY_MS;
+
+  it("AS10: the roster shows the state from before the choice until the outcome text, then a damage beat lands on the dwarf it hit (Phase 17 A6c-2)", () => {
+    vi.useFakeTimers();
+    const woundedRoster: CampRoster = [
+      buildTestCharacter({ id: "dwarf-1", hp: 5 }),
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ];
+    renderAdventure(
+      {
+        optionId: "dig-through",
+        optionRoll: {
+          rollKind: "rolled",
+          chancePercent: 30,
+          rolledValue: 64,
+          succeeded: false,
+        },
+        affectedCharacterIdsByOutcome: [["dwarf-1"]],
+        expeditionRosterBeforeChoice: expeditionRoster,
+        pendingGoldBeforeChoice: 0,
+      },
+      undefined,
+      0,
+      woundedRoster,
+    );
+
+    function observeDamage() {
+      return {
+        hp: document
+          .querySelector('[data-character-stat="hp"]')
+          ?.getAttribute("data-character-stat-value"),
+        hpLossFloater:
+          document.querySelector('[data-battle-beat-floater="hpLoss"]')
+            ?.textContent ?? null,
+        isAdvanceDisabled: screen
+          .getByRole("button", { name: "To battle" })
+          .hasAttribute("disabled"),
+      };
+    }
+
+    const observations = [observeDamage()];
+    for (const waitMs of [
+      revealToTextMs,
+      ADVENTURE_OUTCOME_START_DELAY_MS,
+      ADVENTURE_OUTCOME_FINISH_DELAY_MS,
+    ]) {
+      act(() => {
+        vi.advanceTimersByTime(waitMs);
+      });
+      observations.push(observeDamage());
+    }
+
+    // the floater's own fade-out (motion's exit) isn't observed: once the
+    // beat is over, only the hp and the advance are checked
+    const afterFinish = observations[3];
+    expect([
+      ...observations.slice(0, 3),
+      { hp: afterFinish.hp, isAdvanceDisabled: afterFinish.isAdvanceDisabled },
+    ]).toEqual([
+      { hp: "7", hpLossFloater: null, isAdvanceDisabled: true },
+      { hp: "7", hpLossFloater: null, isAdvanceDisabled: true },
+      { hp: "5", hpLossFloater: "−2 HP", isAdvanceDisabled: true },
+      { hp: "5", isAdvanceDisabled: false },
+    ]);
+  });
+
+  it("AS11: a success plays its outcomes one beat at a time: the XP floater, then the gold floater as the pouch counts it in (Phase 17 A6c-2)", () => {
+    vi.useFakeTimers();
+    const experiencedRoster: CampRoster = [
+      buildTestCharacter({ id: "dwarf-1", experience: 1 }),
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ];
+    renderAdventure(
+      {
+        optionId: "dig-through",
+        optionRoll: {
+          rollKind: "rolled",
+          chancePercent: 30,
+          rolledValue: 12,
+          succeeded: true,
+        },
+        affectedCharacterIdsByOutcome: [["dwarf-1"], []],
+        expeditionRosterBeforeChoice: expeditionRoster,
+        pendingGoldBeforeChoice: 0,
+      },
+      undefined,
+      2,
+      experiencedRoster,
+    );
+
+    function observeSpoils() {
+      return {
+        pouch: document.querySelector("[data-spoils-pouch-value]")?.textContent,
+        experienceFloater:
+          document.querySelector('[data-roster-slot-floater="experience"]')
+            ?.textContent ?? null,
+        pouchFloater:
+          document.querySelector("[data-spoils-pouch-floater]")?.textContent ??
+          null,
+        isAdvanceDisabled: screen
+          .getByRole("button", { name: "To battle" })
+          .hasAttribute("disabled"),
+      };
+    }
+
+    const observations = [];
+    for (const waitMs of [
+      revealToTextMs,
+      ADVENTURE_OUTCOME_START_DELAY_MS,
+      ADVENTURE_OUTCOME_STEP_MS,
+      ADVENTURE_OUTCOME_FINISH_DELAY_MS,
+    ]) {
+      act(() => {
+        vi.advanceTimersByTime(waitMs);
+      });
+      observations.push(observeSpoils());
+    }
+
+    expect(observations).toEqual([
+      {
+        pouch: "0",
+        experienceFloater: null,
+        pouchFloater: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        pouch: "0",
+        experienceFloater: "+1 XP",
+        pouchFloater: null,
+        isAdvanceDisabled: true,
+      },
+      {
+        pouch: "+2",
+        experienceFloater: null,
+        pouchFloater: "+2",
+        isAdvanceDisabled: true,
+      },
+      {
+        pouch: "+2",
+        experienceFloater: null,
+        pouchFloater: null,
+        isAdvanceDisabled: false,
+      },
+    ]);
   });
 });

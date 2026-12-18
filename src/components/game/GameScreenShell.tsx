@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { Character } from "@/lib/game/character";
 import type { GamePhase } from "@/lib/game/types";
 import type { CurrentBeatEffects } from "@/lib/battle/beatCharacterEffects";
+import type { AdventureSlotFloater } from "./adventureOutcomeBeats";
 import { RosterSlab, type RosterSlotInteraction } from "./RosterSlab";
 import { animationTempoSeconds } from "@/lib/animationTempo";
 
@@ -46,6 +47,8 @@ interface GameScreenShellProps {
   onPlayerInfoControlOpen?: () => void;
   // Phase 12 battle beat animations, for the player's bench.
   playerCurrentBeat?: CurrentBeatEffects;
+  // Phase 17 A6c-2: the adventure's outcome floaters, by character id.
+  playerAdventureFloaters?: Readonly<Record<string, AdventureSlotFloater>>;
   children: React.ReactNode;
 }
 
@@ -62,6 +65,7 @@ export function GameScreenShell({
   showsPlayerInfoControls = false,
   onPlayerInfoControlOpen,
   playerCurrentBeat,
+  playerAdventureFloaters,
   children,
 }: GameScreenShellProps) {
   const t = useTranslations("common");
@@ -107,6 +111,7 @@ export function GameScreenShell({
             showsInfoControls={showsPlayerInfoControls}
             onInfoControlOpen={onPlayerInfoControlOpen}
             currentBeat={playerCurrentBeat}
+            characterAdventureFloaters={playerAdventureFloaters}
           />
         </div>
         <h1 className="sr-only">{t(GAME_PHASE_HEADING_KEYS[gamePhase])}</h1>

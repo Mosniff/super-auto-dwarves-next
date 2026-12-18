@@ -1312,6 +1312,20 @@
   --floater-fill: var(--floater-ability-gold-fill);
   --floater-outline-color: var(--floater-ability-gold-outline);
 }
+/* Phase 17 A6c-2: the adventure's stat floaters (and the spoils pouch's
+   gold floater, which sizes itself like a roster card's): a gain in the
+   ability-hp green, a loss in the hp-loss red. */
+[data-roster-slot-floater="adventureGain"] {
+  --floater-fill: var(--floater-ability-hp-gain-fill);
+  --floater-outline-color: var(--floater-ability-hp-gain-outline);
+}
+[data-roster-slot-floater="adventureLoss"] {
+  --floater-fill: var(--floater-hp-loss-fill);
+  --floater-outline-color: var(--floater-hp-loss-outline);
+}
+[data-spoils-pouch] [data-roster-slot-floater] {
+  --floater-card-height: var(--roster-card-height);
+}
 
 /* Phase 15 camp floater motion: the camp floaters (RosterSlot's
    CampFloater) rise and fade with CSS, not motion, so re-renders can't

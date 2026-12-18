@@ -100,7 +100,8 @@
     "spoilsAriaLabel": "Spoils for the next camp: {gold} gold",
     "rollTarget": "Needs {chancePercent} or less",
     "stampSuccess": "Success",
-    "stampFailure": "Failed"
+    "stampFailure": "Failed",
+    "statChangeFloater": "{signedAmount} {stat}"
   },
   "adventure": {
     "placeholder-collapsed-tunnel": {

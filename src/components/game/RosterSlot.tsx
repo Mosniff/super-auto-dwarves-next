@@ -33,6 +33,7 @@ import {
   type RosterSlotShuffleSides,
 } from "./rosterSlotAnimation";
 import type { CampStartSlotBeat } from "./campStartSequence";
+import type { AdventureSlotFloater } from "./adventureOutcomeBeats";
 import { CharacterCard } from "./CharacterCard";
 import { armourBeatFromEffect, BattleBeatFloaters } from "./BattleBeatFloaters";
 import { downedRevealDelaySeconds } from "./floatersForBeat";
@@ -63,6 +64,21 @@ interface RosterSlotProps {
   // Phase 13, display-only: a turn-start ability's beat plays the quick
   // caster pulse (see abilityCasterPulseKind).
   abilityCasterPulse?: AbilityCasterPulseKind;
+  // Phase 17 A6c-2, display-only: an adventure outcome's floater on this
+  // card (XP, or a stat going up or down), keyed by its beat.
+  adventureFloater?: AdventureSlotFloater;
+}
+
+// Phase 17 A6c-2: the adventure stat floaters' labels, and their signed
+// amounts with a true minus sign ("+1", "−2").
+const ADVENTURE_STAT_LABEL_KEYS = {
+  attack: "statAttack",
+  hp: "statHp",
+  armour: "statArmour",
+} as const;
+
+function signedAmountText(amount: number): string {
+  return amount < 0 ? `−${Math.abs(amount)}` : `+${amount}`;
 }
 
 // What a leaving card's exit variant receives (AnimatePresence's custom).
@@ -136,10 +152,12 @@ export function RosterSlot({
   campStartBeat,
   droppedCharacterIds = NO_DROPPED_CHARACTER_IDS,
   abilityCasterPulse = "normal",
+  adventureFloater,
 }: RosterSlotProps) {
   const prefersReducedMotion = useReducedMotion();
   const showsOnDeckMarker = isNext && Boolean(character);
   const t = useTranslations("common");
+  const tAdventureScreen = useTranslations("adventureScreen");
   // Only the front slot's exit is the grandiose wind-up + launch; every other
   // slot keeps the plain slide. Reduced motion overrides this to an instant
   // pin, same as the plain exit.
@@ -614,6 +632,31 @@ export function RosterSlot({
           {t("abilityGoldFloater", { gold: campStartBeat.landedGold })}
         </CampFloater>
       )}
+      {adventureFloater && (
+        <CampFloater
+          key={`adventure-${adventureFloater.beatKey}`}
+          floaterKind={
+            adventureFloater.floater.floaterKind === "experience"
+              ? "experience"
+              : adventureFloater.floater.amount > 0
+                ? "adventureGain"
+                : "adventureLoss"
+          }
+        >
+          {adventureFloater.floater.floaterKind === "experience"
+            ? adventureFloater.floater.levelledUp
+              ? t("levelUpFloater")
+              : t("experienceGainFloater", {
+                  experienceGained: adventureFloater.floater.experienceGained,
+                })
+            : tAdventureScreen("statChangeFloater", {
+                signedAmount: signedAmountText(adventureFloater.floater.amount),
+                stat: tAdventureScreen(
+                  ADVENTURE_STAT_LABEL_KEYS[adventureFloater.floater.stat],
+                ),
+              })}
+        </CampFloater>
+      )}
       <BattleBeatFloaters
         beatEffect={beatEffect}
         beatKey={beatKey}
@@ -628,15 +671,23 @@ export function RosterSlot({
 // card can't stall it (the invisible-XP-floater bug, Phase 15; see Phase 13
 // step 0). Its timing comes from the TS constants via CSS variables. The
 // caller keys it by its sequence, so each event remounts and replays it.
+// Phase 17 A6c-2: also the adventure's stat floaters (green up, red down)
+// and the spoils pouch's gold floater, so it is exported.
 interface CampFloaterProps {
-  floaterKind: "gold" | "experience" | "abilityHp" | "abilityGold";
+  floaterKind:
+    | "gold"
+    | "experience"
+    | "abilityHp"
+    | "abilityGold"
+    | "adventureGain"
+    | "adventureLoss";
   delaySeconds?: number;
   isLowered?: boolean;
   onFloaterEnd?: () => void;
   children: ReactNode;
 }
 
-function CampFloater({
+export function CampFloater({
   floaterKind,
   delaySeconds = 0,
   isLowered = false,
