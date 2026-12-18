@@ -11,6 +11,8 @@ export const CHARACTER_PORTRAIT_FILE_NAMES: Readonly<Record<string, string>> = {
   borin: "borin.jpg",
   ogden: "ogden.jpg",
   norbin: "norbin.jpg",
+  urist: "urist.jpg",
+  biscoff: "biscoff.jpg",
   // kobolds
   "kobold-runt": "kobold_runt.jpg",
   "kobold-thief": "kobold_thief.jpg",
