@@ -24,7 +24,8 @@ describe("HowToPlayDialog", () => {
 
   // deliberate assertion rewrite: the placeholder became the guide (before: the dialog says "Coming soon"; after: its headings, in order, and the intro as its description) — Phase 15, the human's call
   // deliberate assertion rewrite: the merge/sell mode is gone, so the subsection covers swapping too (before: "H4: Merging and selling"; after: "H4: Moving, merging and selling") — Phase 16
-  it("H2: pressing the button opens the How to Play guide: its intro describes the dialog and its headings run Camp then Battle", async () => {
+  // deliberate assertion rewrite: the guide gains an Adventure section between Camp and Battle (before: Camp, then Battle; after: Camp, Adventure with "Making a choice" and "What happens", then Battle; the test name says so too) — Phase 17 A7
+  it("H2: pressing the button opens the How to Play guide: its intro describes the dialog and its headings run Camp, Adventure, then Battle", async () => {
     const user = userEvent.setup();
     renderWithMessages(<HowToPlayDialog />);
 
@@ -53,6 +54,9 @@ describe("HowToPlayDialog", () => {
         "H4: Promoting",
         "H4: Moving, merging and selling",
         "H4: Your line-up",
+        "H3: Adventure",
+        "H4: Making a choice",
+        "H4: What happens",
         "H3: Battle",
         "H4: How a fight works",
         "H4: Watching",
@@ -154,6 +158,7 @@ describe("HowToPlayDialog", () => {
 
   // deliberate assertion rewrite: the placeholder became the guide (before: the dialog says 近日公開; after: its Japanese headings, in order) — Phase 15, the human's call
   // deliberate assertion rewrite: the merge/sell subsection now covers swapping too (before: 合成と売却; after: 並べ替え・合成・売却) — Phase 16
+  // deliberate assertion rewrite: the Japanese headings gain the Adventure section (before: キャンプ … then バトル; after: 冒険, 選択する and 結果 between them) — Phase 17 A7
   it("H4: in Japanese, the button and title read あそびかた and the guide's headings are Japanese", async () => {
     const user = userEvent.setup();
     render(
@@ -176,9 +181,32 @@ describe("HowToPlayDialog", () => {
       "昇格",
       "並べ替え・合成・売却",
       "並び順",
+      "冒険",
+      "選択する",
+      "結果",
       "バトル",
       "戦いのしくみ",
       "観戦する",
     ]);
+  });
+
+  it("H9: the guide follows the adventure: camp's button is Set out, the day's gold counts the spoils, and the adventure section uses the screen's own labels (Phase 17 A7)", async () => {
+    const user = userEvent.setup();
+    renderWithMessages(<HowToPlayDialog />);
+
+    await user.click(screen.getByRole("button", { name: "How to Play" }));
+
+    const dialogText =
+      screen.getByRole("dialog", { name: "How to Play" }).textContent ?? "";
+    expect(
+      [
+        `click ${englishMessages.common.setOut}.`,
+        "spoils",
+        `click ${englishMessages.common.toBattle}.`,
+        englishMessages.characterSkill.mining,
+        englishMessages.characterSkill.diplomacy,
+        "5% to 95%",
+      ].filter((expectedText) => !dialogText.includes(expectedText)),
+    ).toEqual([]);
   });
 });

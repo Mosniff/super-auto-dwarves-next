@@ -31,6 +31,20 @@ const HOW_TO_PLAY_SECTIONS = [
       { headingKey: "lineUpHeading", paragraphKeys: ["lineUpBody"] },
     ],
   },
+  // Phase 17: the adventure, between camp and battle
+  {
+    headingKey: "adventureHeading",
+    subsections: [
+      {
+        headingKey: "adventureChoosingHeading",
+        paragraphKeys: ["adventureChoosingBody"],
+      },
+      {
+        headingKey: "adventureOutcomesHeading",
+        paragraphKeys: ["adventureOutcomesBody"],
+      },
+    ],
+  },
   {
     headingKey: "battleHeading",
     subsections: [
